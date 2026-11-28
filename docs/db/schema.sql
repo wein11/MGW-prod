@@ -36,9 +36,13 @@ CREATE TABLE beats (
     bpm INT NOT NULL,
     music_key VARCHAR(20),
     audio_url VARCHAR(500) NOT NULL,
+    description TEXT,
     created_at DATETIME NOT NULL,
     FOREIGN KEY (producer_id) REFERENCES users(id)
 );
+-- Si ya tenías la base creada antes de que existiera la columna description,
+-- no hace falta borrarla: alcanza con correr esta línea una sola vez:
+-- ALTER TABLE beats ADD COLUMN description TEXT;
 
 CREATE TABLE beat_comments (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
