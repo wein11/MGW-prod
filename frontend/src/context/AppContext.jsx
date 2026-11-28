@@ -12,7 +12,9 @@
 //   3. useApp(): hook propio que hace useContext(AppContext). Cualquier
 //      componente escribe `const { user, beats } = useApp()` y listo.
 // QUÉ GUARDA:
-//   - user + token: la sesión (ver login/register más abajo).
+//   - user + token: la sesión. login() y register() llaman al back; el token
+//     que devuelve el login se manda después en los requests que lo necesitan
+//     (publicar, comentar). F5 = se pierde el token = hay que volver a entrar.
 //   - beats, comments, challenges, ranking: vienen del BACKEND (MySQL) con
 //     fetch, a través de las funciones de data/api.js.
 //   - toplines, submissions: siguen simulados con mockData.js (no se conectaron
@@ -40,7 +42,7 @@
 //     integrante.
 // ============================================================================
 import { createContext, useContext, useEffect, useState } from 'react'
-import { apiRequest, toBeat, toChallenge, toComment } from '../data/api'
+import { apiRequest, toBackRole, toBeat, toChallenge, toComment, toFrontRole } from '../data/api'
 import * as mock from '../data/mockData'
 
 // Estado compartido de toda la app: la sesión y los datos. Vive arriba de las
@@ -51,13 +53,16 @@ const AppContext = createContext(null)
 
 // { children } = todo lo que va entre <AppProvider> y </AppProvider> (la app).
 export function AppProvider({ children }) {
-  // user: { name, role: 'ARTIST' | 'LABEL', plan: 'FREE' | 'PREMIUM' } o null si no hay sesión.
+  // user: { id, name, role: 'ARTIST' | 'LABEL' | 'ADMIN', plan: 'FREE' | 'PREMIUM' }
+  // o null si no hay sesión.
   const [user, setUser] = useState(null)
-  // Cuentas de esta visita: las de demo más las creadas en Registro. Cada una
-  // guarda su plan, así un usuario que pasó a Premium sigue Premium si sale y
-  // vuelve a entrar. Como todo lo demás, un F5 las vuelve a las de demo.
-  // .map(u => ({ ...u, plan: 'FREE' })) copia cada usuario y le agrega plan.
-  const [accounts, setAccounts] = useState(mock.users.map(u => ({ ...u, plan: 'FREE' })))
+  // token: el string que devuelve POST /api/auth/login. Se manda en cada
+  // request que necesita sesión (header Authorization: Bearer <token>).
+  // Vive solo en memoria: al apretar F5 se pierde y hay que volver a entrar.
+  const [token, setToken] = useState(null)
+  // Premium sigue SIMULADO: se guardan los ids de usuarios que "pagaron" en
+  // esta visita, así si salen y vuelven a entrar siguen siendo Premium.
+  const [premiumIds, setPremiumIds] = useState([])
   // Datos que vienen del backend: arrancan vacíos y se llenan en el useEffect.
   const [beats, setBeats] = useState([])
   const [comments, setComments] = useState([])
@@ -131,51 +136,67 @@ export function AppProvider({ children }) {
     loadAll()
   }, [])
 
-  // Busca una cuenta por email. trim() saca espacios y toLowerCase() pasa a
-  // minúsculas, así " Artista@MGW.com " encuentra a "artista@mgw.com".
-  function findAccount(email) {
-    return accounts.find(a => a.email === email.trim().toLowerCase())
-  }
-
-  // Devuelve true si el email y la contraseña coinciden con una cuenta.
-  // En la sesión solo va nombre, rol y plan: nunca el email ni la contraseña.
-  // LoginPage usa el true/false para mostrar el error o entrar.
-  function login(email, password) {
-    const found = findAccount(email)
-    if (!found || found.password !== password) return false
-    setUser({ name: found.name, role: found.role, plan: found.plan })
+  // Login real: POST /api/auth/login con email y contraseña. El back compara el
+  // hash de la contraseña y, si coincide, crea una sesión y devuelve
+  // { token, user, expiresAt }. Guardamos el token y los datos del usuario.
+  // Devuelve true/false para que LoginPage muestre el error o entre.
+  // En la sesión del front va id, nombre, rol y plan: nunca la contraseña.
+  async function login(email, password) {
+    const result = await apiRequest('/api/auth/login', {
+      method: 'POST',
+      body: { email: email.trim().toLowerCase(), password },
+    })
+    if (!result.ok) return false
+    const backUser = result.data.user
+    setToken(result.data.token)
+    setUser({
+      id: backUser.id,
+      name: backUser.displayName,
+      role: toFrontRole(backUser.role),
+      plan: premiumIds.includes(backUser.id) ? 'PREMIUM' : 'FREE',
+    })
     return true
   }
 
-  // Alta simulada: con los datos ya validados, crea la cuenta e inicia la
-  // sesión. Devuelve false si el email ya tiene una cuenta.
-  function register({ name, email, password, role }) {
-    if (findAccount(email)) return false
-    const account = { name: name.trim(), email: email.trim().toLowerCase(), password, role, plan: 'FREE' }
-    // [...accounts, account] = array nuevo con todas las cuentas + la nueva.
-    setAccounts([...accounts, account])
-    setUser({ name: account.name, role, plan: 'FREE' })
-    return true
+  // Registro real: POST /api/auth/register. Los nombres de los campos son los
+  // de la entidad User del back (displayName, no name) y el rol se traduce
+  // (LABEL → DISCOGRAFICA). Si sale bien (201), inicia sesión con login().
+  // Devuelve 'ok', 'exists' (409: email repetido) o 'error' (cualquier otro caso).
+  async function register({ name, email, password, role, city }) {
+    const result = await apiRequest('/api/auth/register', {
+      method: 'POST',
+      body: {
+        displayName: name.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+        role: toBackRole(role),
+        city: city?.trim() || null,
+      },
+    })
+    if (result.status === 409) return 'exists'
+    if (!result.ok) return 'error'
+    const loggedIn = await login(email, password)
+    return loggedIn ? 'ok' : 'error'
   }
 
-  // Se llama al terminar el pago simulado de Premium. Cambia el plan en dos
-  // lugares: en la cuenta (para que dure si sale y vuelve a entrar) y en la
-  // sesión actual (para que se vea ya).
+  // Se llama al terminar el pago simulado de Premium (no pasa por el back).
+  // Cambia el plan en la sesión actual y recuerda el id para la próxima vez.
   function upgradeToPremium() {
-    setAccounts(accounts.map(a => (a.name === user.name ? { ...a, plan: 'PREMIUM' } : a)))
+    setPremiumIds([...premiumIds, user.id])
     setUser({ ...user, plan: 'PREMIUM' })
   }
 
-  // Cerrar sesión = volver user a null. Las páginas que miran `user` se
-  // re-dibujan solas (por ejemplo, el Header vuelve a mostrar "Entrar").
+  // Cerrar sesión = olvidar el usuario y el token. Las páginas que miran
+  // `user` se re-dibujan solas (por ejemplo, el Header vuelve a mostrar "Entrar").
   function logout() {
     setUser(null)
+    setToken(null)
   }
 
-  // Todo lo que se publica en el Context. Lo que no está acá (accounts,
-  // findAccount) queda privado: solo se usa adentro de este archivo.
+  // Todo lo que se publica en el Context. Lo que no está acá (premiumIds y
+  // las funciones load*) queda privado: solo se usa adentro de este archivo.
   const value = {
-    user, login, register, upgradeToPremium, logout,
+    user, token, login, register, upgradeToPremium, logout,
     // setBeats/setComments siguen publicados para ManageBeat (editar/borrar),
     // que sigue simulado: cambia la pantalla pero no la base.
     beats, setBeats, reloadBeats,

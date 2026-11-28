@@ -1,14 +1,16 @@
 // ============================================================================
 // PARA ESTUDIAR: RegisterPage.jsx (ruta "/registro")
 // ----------------------------------------------------------------------------
-// QUÉ ES: el alta de cuenta simulada (artista o discográfica).
+// QUÉ ES: el alta de cuenta (artista o discográfica). register() del Context
+//   llama a POST /api/auth/register y el usuario queda guardado en MySQL.
 // ESTADO: form (un objeto con name, email, password, city), role, accepted
 //   (checkbox de privacidad), errors y sending.
 //   setField(key) actualiza un solo campo del objeto: { ...form, [key]: value }.
 // VALIDACIONES: nombre y email obligatorios, email con formato, contraseña de
 //   8+ caracteres y aceptar la política. Mismo flujo que el Login.
-// EMAIL REPETIDO: register() del Context devuelve false si el email ya existe.
-//   En ese caso se muestra el error en el campo email y el foco va ahí.
+// RESPUESTA: register() devuelve 'ok', 'exists' (el back respondió 409 porque
+//   el email ya existe: error en el campo email y foco ahí) o 'error' (back
+//   caído u otro problema: mensaje general).
 // TIPO DE CUENTA: dos radio buttons (ACCOUNT_TYPES) con aspecto de tarjeta.
 //   Al ser radios reales, se eligen con las flechas del teclado.
 // Al terminar, register() inicia sesión y el <Navigate> lleva al inicio.
@@ -20,7 +22,6 @@ import Button from '../components/ui/Button'
 import FormField from '../components/ui/FormField'
 import PrivacyConsent from '../components/ui/PrivacyConsent'
 import { useApp } from '../context/AppContext'
-import { fakeRequest } from '../data/fakeRequest'
 import { focusFirstError, hasErrors } from '../utils/form'
 import { isRequired, isValidEmail, isValidPassword } from '../utils/validation'
 import './AuthPages.css'
@@ -78,14 +79,19 @@ function RegisterPage() {
       return
     }
     setSending(true)
-    await fakeRequest(600)
-    // register() inicia la sesión; el <Navigate> de arriba lleva al inicio.
-    const created = register({ name: form.name, email: form.email, password: form.password, role })
-    if (!created) {
+    // register() es async: espera la respuesta del back. Si sale bien inicia
+    // la sesión y el <Navigate> de arriba lleva al inicio.
+    const result = await register({ name: form.name, email: form.email, password: form.password, role, city: form.city })
+    if (result === 'exists') {
       const duplicated = { email: 'Ya hay una cuenta con ese email. Probá iniciar sesión.' }
       setSending(false)
       setErrors(duplicated)
       focusFirstError(duplicated)
+    } else if (result === 'error') {
+      const failed = { email: 'No se pudo crear la cuenta. Revisá tu conexión y probá de nuevo.' }
+      setSending(false)
+      setErrors(failed)
+      focusFirstError(failed)
     }
   }
 
