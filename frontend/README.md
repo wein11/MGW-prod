@@ -18,7 +18,7 @@ npm install
 npm run dev              # abre en http://localhost:5173
 ```
 
-Si el backend no está corriendo, las pantallas muestran "No se pudo conectar con el servidor".
+Si el backend no está corriendo, las pantallas avisan con un mensaje de error de conexión (no quedan en blanco).
 
 ## Comandos
 

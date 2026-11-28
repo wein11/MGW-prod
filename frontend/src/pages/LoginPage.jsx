@@ -11,9 +11,10 @@
 //   4. Si hay errores: setErrors + focusFirstError y se corta ahí.
 //   5. Si no: sending=true (botón "Enviando…" y deshabilitado) y
 //      await login(email, password): espera la respuesta del backend.
-//   6. Si login devuelve false: Alert de error "El email o la contraseña no
+//   6. Si login devuelve 'invalid' (401): Alert "El email o la contraseña no
 //      son correctos", se borra la contraseña y el foco va a ese campo.
-//   7. Si devuelve true: cambia `user` y el <Navigate to="/"> de arriba
+//      Si devuelve 'error' (back apagado): Alert "No se pudo conectar…".
+//   7. Si devuelve 'ok': cambia `user` y el <Navigate to="/"> de arriba
 //      redirige al inicio.
 // <Navigate>: componente de React Router que redirige apenas se dibuja. Con
 //   `replace` reemplaza la entrada del historial ("Atrás" no vuelve al Login).
@@ -38,7 +39,8 @@ function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState({})
-  const [failed, setFailed] = useState(false)
+  // '' = sin error; si no, el texto del Alert (credenciales o conexión).
+  const [failed, setFailed] = useState('')
   const [sending, setSending] = useState(false)
 
   // Con sesión iniciada no tiene sentido ver el login: va al inicio.
@@ -60,7 +62,7 @@ function LoginPage() {
   async function handleSubmit(event) {
     event.preventDefault()
     if (sending) return
-    setFailed(false)
+    setFailed('')
     const found = validate()
     setErrors(found)
     if (hasErrors(found)) {
@@ -68,12 +70,19 @@ function LoginPage() {
       return
     }
     setSending(true)
-    // await: login() es async (hace un fetch), hay que esperar su true/false.
-    if (!(await login(email, password))) {
+    // await: login() es async (hace un fetch), hay que esperar su respuesta:
+    // 'ok', 'invalid' (credenciales) o 'error' (el back no respondió).
+    const result = await login(email, password)
+    if (result === 'error') {
+      setSending(false)
+      setFailed('No se pudo conectar con el servidor. Probá de nuevo en un rato.')
+      return
+    }
+    if (result === 'invalid') {
       // Credenciales incorrectas: se avisa, se borra la contraseña y el foco
       // vuelve a ese campo para reintentar sin tocar el mouse.
       setSending(false)
-      setFailed(true)
+      setFailed('El email o la contraseña no son correctos.')
       setPassword('')
       document.getElementById('password')?.focus()
     }
@@ -108,7 +117,7 @@ function LoginPage() {
         <Button type="submit" disabled={sending} className="auth-submit">
           {sending ? 'Enviando…' : 'Entrar'}
         </Button>
-        {failed && <Alert kind="error">El email o la contraseña no son correctos.</Alert>}
+        {failed && <Alert kind="error">{failed}</Alert>}
       </form>
       <p>
         ¿No tenés cuenta? <Link to="/registro">Registrate</Link>

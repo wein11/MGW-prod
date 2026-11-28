@@ -21,7 +21,10 @@
 //     en esta entrega).
 // CÓMO SE CARGAN LOS DATOS (useEffect + fetch):
 //   useEffect(() => { ... }, []) ejecuta el código UNA vez, cuando la app se
-//   monta (el [] vacío = "sin dependencias, no se vuelve a ejecutar"). Ahí se
+//   monta (el [] vacío = "sin dependencias, no se vuelve a ejecutar").
+//   OJO en desarrollo: main.jsx usa <StrictMode>, que monta los componentes dos
+//   veces a propósito para detectar errores. Por eso en la pestaña Network se
+//   ven los requests duplicados con `npm run dev`; en el build final va una vez. Ahí se
 //   piden los datos al back; cuando llegan, se guardan con setBeats(...), etc.,
 //   y React re-dibuja las pantallas que los usan.
 //   Mientras tanto `loading` es true (las pantallas muestran "Cargando…"), y si
@@ -87,13 +90,16 @@ export function AppProvider({ children }) {
   }
 
   // Pide todos los beats al back. Se ordenan del más nuevo al más viejo porque
-  // las pantallas muestran primero lo último publicado. Después trae los
+  // las pantallas muestran primero lo último publicado. Se ordena por id (lo
+  // genera MySQL en orden creciente) y no por fecha, porque la fecha no tiene
+  // hora y dos beats del mismo día quedarían en cualquier orden. Después trae los
   // comentarios de cada beat, porque el listado muestra cuántos tiene cada uno.
   // Devuelve true/false para que quien la llama sepa si salió bien.
   async function reloadBeats() {
     const result = await apiRequest('/api/beats')
     if (!result.ok) return false
-    const list = result.data.map(toBeat).sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : -1))
+    // b.id - a.id: número negativo = a va antes. Id más grande = más nuevo = primero.
+    const list = result.data.map(toBeat).sort((a, b) => b.id - a.id)
     setBeats(list)
     // Promise.all espera a que terminen todos los pedidos de comentarios.
     await Promise.all(list.map(beat => loadComments(beat.id)))
@@ -139,14 +145,17 @@ export function AppProvider({ children }) {
   // Login real: POST /api/auth/login con email y contraseña. El back compara el
   // hash de la contraseña y, si coincide, crea una sesión y devuelve
   // { token, user, expiresAt }. Guardamos el token y los datos del usuario.
-  // Devuelve true/false para que LoginPage muestre el error o entre.
+  // Devuelve 'ok', 'invalid' (401: email o contraseña incorrectos) o 'error'
+  // (el back no respondió u otro problema), para que LoginPage muestre el
+  // mensaje que corresponde a cada caso.
   // En la sesión del front va id, nombre, rol y plan: nunca la contraseña.
   async function login(email, password) {
     const result = await apiRequest('/api/auth/login', {
       method: 'POST',
       body: { email: email.trim().toLowerCase(), password },
     })
-    if (!result.ok) return false
+    if (result.status === 401) return 'invalid'
+    if (!result.ok) return 'error'
     const backUser = result.data.user
     setToken(result.data.token)
     setUser({
@@ -155,7 +164,7 @@ export function AppProvider({ children }) {
       role: toFrontRole(backUser.role),
       plan: premiumIds.includes(backUser.id) ? 'PREMIUM' : 'FREE',
     })
-    return true
+    return 'ok'
   }
 
   // Registro real: POST /api/auth/register. Los nombres de los campos son los
@@ -175,8 +184,10 @@ export function AppProvider({ children }) {
     })
     if (result.status === 409) return 'exists'
     if (!result.ok) return 'error'
+    // La cuenta ya quedó creada: si el login de después falla, igual se
+    // devuelve 'error' y RegisterPage muestra el mensaje general.
     const loggedIn = await login(email, password)
-    return loggedIn ? 'ok' : 'error'
+    return loggedIn === 'ok' ? 'ok' : 'error'
   }
 
   // Se llama al terminar el pago simulado de Premium (no pasa por el back).
@@ -193,8 +204,8 @@ export function AppProvider({ children }) {
     setToken(null)
   }
 
-  // Todo lo que se publica en el Context. Lo que no está acá (premiumIds y
-  // las funciones load*) queda privado: solo se usa adentro de este archivo.
+  // Todo lo que se publica en el Context. Lo que no está acá (premiumIds,
+  // loadRanking, loadChallenges) queda privado: solo se usa adentro de este archivo.
   const value = {
     user, token, login, register, upgradeToPremium, logout,
     // setBeats/setComments siguen publicados para ManageBeat (editar/borrar),

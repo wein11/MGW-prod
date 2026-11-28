@@ -63,7 +63,10 @@ public class Beat {
     // mostrar "por DJ Nova" sin hacer un request extra por cada beat.
     // insertable/updatable = false: la columna producer_id la sigue escribiendo el campo
     // producerId de arriba (el service lo setea con el userId del token). Este objeto
-    // solo se LEE: Hibernate hace el JOIN con users al buscar el beat.
+    // solo se LEE: Hibernate busca el usuario en la tabla users al traer el beat
+    // (con findById lo hace en el mismo SELECT con un JOIN; al listar varios beats
+    // puede hacer un SELECT extra por cada productor distinto, que con pocos
+    // productores no se nota).
     // @JsonIgnoreProperties: el listado de beats es público, así que del usuario se
     // oculta el email (la contraseña ya está oculta en la propia clase User).
     @ManyToOne

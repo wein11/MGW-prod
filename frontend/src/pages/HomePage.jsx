@@ -17,6 +17,7 @@
 // ============================================================================
 import JuryBand from '../components/layout/JuryBand'
 import PageHeader from '../components/layout/PageHeader'
+import Alert from '../components/ui/Alert'
 import Button from '../components/ui/Button'
 import { useApp } from '../context/AppContext'
 import { PRIZE_POINTS } from '../data/mockData'
@@ -48,13 +49,13 @@ const FEATURES = [
 const LATEST_COUNT = 3
 
 // Landing (boards 1 y 1b del wireframe): presenta el negocio y lleva a las
-// secciones principales. Los números salen de los datos simulados, así
+// secciones principales. Los números salen de los datos del backend, así
 // coinciden con la franja "En vivo" de arriba.
 function HomePage() {
-  const { user, beats, challenges, ranking } = useApp()
+  const { user, beats, challenges, ranking, loadError } = useApp()
   const openChallenges = challenges.filter(c => c.status !== 'CLOSED').length
-  // Los beats nuevos se agregan al principio del array, así que los primeros
-  // son los más recientes.
+  // AppContext ordena los beats del más nuevo al más viejo, así que los
+  // primeros son los más recientes.
   const latestBeats = beats.slice(0, LATEST_COUNT)
 
   const stats = [
@@ -78,6 +79,15 @@ function HomePage() {
           <Button to="/registro" variant="secondary">Crear cuenta</Button>
         )}
       </PageHeader>
+
+      {/* Si el back no respondió, los números de arriba dan 0: se explica por qué. */}
+      {loadError && (
+        <section className="section">
+          <div className="container">
+            <Alert kind="error">{loadError}</Alert>
+          </div>
+        </section>
+      )}
 
       <section className="section" aria-labelledby="features-title">
         <div className="container">

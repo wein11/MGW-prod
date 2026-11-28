@@ -78,7 +78,9 @@ mensaje de error en vez de romper la página.
 guardaba `producerId`. Para devolver el nombre del productor sin requests extra, sumamos una relación
 a `User` sobre la misma columna, pero marcada como solo lectura: se sigue escribiendo `producerId`
 (así no cambió el alta ni los tests), y el objeto `producer` solo se usa para leer. Con
-`@JsonIgnoreProperties({"email"})` no se expone el email en un endpoint público.
+`@JsonIgnoreProperties({"email"})` no se expone el email en el listado de beats ni en los
+comentarios. Ojo: `GET /api/users/{id}` (módulo users, ya existía antes) sí devuelve el email, y el
+ranking lo usa para buscar el nombre; si el profe lo pregunta, es una mejora pendiente del back.
 
 **Roles.** El back usa `ARTIST` / `DISCOGRAFICA` / `ADMIN`; el front usaba `ARTIST` / `LABEL`. Se
 traducen en `api.js` (`toFrontRole` / `toBackRole`). Los admins no se pueden registrar: vienen
@@ -95,6 +97,8 @@ cargados en `schema.sql` y el back rechaza `ADMIN` en el registro (403).
   que el back devuelva el conteo.
 - **¿Por qué no hay "en votación"?** El back no guarda un estado del desafío: el front lo calcula con
   el `deadline` (abierto si todavía no venció, cerrado si ya pasó). La votación sigue simulada.
+- **¿Por qué en Network se ven los requests dos veces?** En desarrollo `<StrictMode>` (main.jsx)
+  monta los componentes dos veces a propósito para detectar errores; en el build final van una vez.
 - **¿Por qué después de publicar se vuelve a pedir toda la lista?** Para mostrar el beat tal cual
   quedó en la base (con su id real, fecha y productor), en vez de inventarlo en el front.
 
@@ -104,7 +108,8 @@ cargados en `schema.sql` y el back rechaza `ADMIN` en el registro (403).
 2. **¿Cómo sabe el back quién publica el beat?** Por el token del header `Authorization`; el
    interceptor lo busca en `sessions` y obtiene el `userId`. El front nunca manda el `producerId`.
 3. **¿Qué pasa si el back está apagado?** `fetch` falla, `apiRequest` devuelve `ok: false, status: 0` y
-   la pantalla muestra "No se pudo conectar con el servidor".
+   las pantallas avisan: Inicio, Beats, detalle, Desafíos y Ranking muestran "No se pudo conectar con
+   el servidor"; Login, Registro, Publicar y Comentar muestran su propio mensaje de error.
 4. **¿Dónde se guarda la sesión en el front? ¿Qué pasa con F5?** En `useState` del `AppContext`. F5
    reinicia React y se pierde: hay que volver a entrar.
 5. **¿Por qué `async/await`?** `fetch` devuelve una Promise; `await` espera la respuesta sin bloquear

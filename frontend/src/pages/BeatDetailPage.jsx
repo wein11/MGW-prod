@@ -14,7 +14,8 @@
 //   Así cada archivo tiene una responsabilidad (criterio 8).
 // isOwner = hay sesión y el nombre del usuario es el dueño del beat.
 // DATOS: el beat sale de la lista que AppContext trae del backend. Mientras
-//   carga (loading) se muestra "Cargando…" en vez de "no encontrado".
+//   carga (loading) se muestra "Cargando…" en vez de "no encontrado", y si el
+//   back no respondió (loadError) se muestra "Sin conexión".
 // ============================================================================
 import { useParams } from 'react-router-dom'
 import PageHeader from '../components/layout/PageHeader'
@@ -32,7 +33,7 @@ import './beats/Beats.css'
 // esta página solo decida qué se muestra según quién mira.
 function BeatDetailPage() {
   const { id } = useParams()
-  const { user, beats, comments, loading } = useApp()
+  const { user, beats, comments, loading, loadError } = useApp()
   // useParams devuelve texto: se pasa a número para comparar con beat.id.
   const beat = beats.find(item => item.id === Number(id))
 
@@ -40,6 +41,23 @@ function BeatDetailPage() {
   // llegaron del back: hay que esperar antes de decir "no encontrado".
   if (loading) {
     return <PageHeader title="Cargando…" description="Buscando el beat en el servidor." />
+  }
+
+  // Si el back no respondió, no es que el beat no exista: se avisa el error.
+  if (loadError) {
+    return (
+      <>
+        <PageHeader title="Sin conexión" description={loadError} />
+        <section className="section">
+          <div className="container">
+            <EmptyState title="No se pudo cargar el beat">
+              <p>Cuando el servidor vuelva a responder, recargá la página.</p>
+              <Button to="/beats">Ir a Beats</Button>
+            </EmptyState>
+          </div>
+        </section>
+      </>
+    )
   }
 
   if (!beat) {
