@@ -12,12 +12,14 @@
 //     escriben a mano: así coinciden con la franja "En vivo".
 //   - Muestra los últimos beats con beats.slice(...) y la franja del jurado.
 //   - Según haya sesión o no (user), cambia algún botón (renderizado condicional).
+// DATOS: beats, desafíos y ranking vienen del backend a través de AppContext
+//   (useApp). "Productores" es cuántos tienen puntos en el ranking.
 // ============================================================================
 import JuryBand from '../components/layout/JuryBand'
 import PageHeader from '../components/layout/PageHeader'
 import Button from '../components/ui/Button'
 import { useApp } from '../context/AppContext'
-import { PRIZE_POINTS, RANKING_TOTAL_PRODUCERS, challenges } from '../data/mockData'
+import { PRIZE_POINTS } from '../data/mockData'
 import './home/Home.css'
 
 // Las tres cosas que se pueden hacer en la plataforma, cada una con su link.
@@ -49,7 +51,7 @@ const LATEST_COUNT = 3
 // secciones principales. Los números salen de los datos simulados, así
 // coinciden con la franja "En vivo" de arriba.
 function HomePage() {
-  const { user, beats } = useApp()
+  const { user, beats, challenges, ranking } = useApp()
   const openChallenges = challenges.filter(c => c.status !== 'CLOSED').length
   // Los beats nuevos se agregan al principio del array, así que los primeros
   // son los más recientes.
@@ -58,7 +60,7 @@ function HomePage() {
   const stats = [
     { label: 'Beats publicados', value: beats.length },
     { label: 'Desafíos abiertos', value: openChallenges },
-    { label: 'Productores', value: RANKING_TOTAL_PRODUCERS },
+    { label: 'Productores', value: ranking.length },
   ]
 
   return (

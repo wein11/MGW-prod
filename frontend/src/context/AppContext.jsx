@@ -12,30 +12,41 @@
 //   3. useApp(): hook propio que hace useContext(AppContext). Cualquier
 //      componente escribe `const { user, beats } = useApp()` y listo.
 // QUÉ GUARDA:
-//   - user: la sesión simulada ({ name, role, plan } o null si no hay sesión).
-//   - accounts: las cuentas que pueden entrar (las de demo + las registradas).
-//   - beats, comments, toplines, submissions: los datos de demo, que arrancan
-//     con lo de mockData.js y cambian cuando el usuario publica, borra, etc.
-// POR QUÉ ACÁ Y NO EN CADA PÁGINA: si aceptás un topline en el detalle del
-//   beat, el cambio tiene que verse también en Colaboraciones. Si cada página
-//   tuviera su propio useState, cada una tendría una copia distinta.
-// SIN BACKEND: todo vive en memoria (useState). Al apretar F5 se pierde todo
-//   y vuelve a los datos de demo; también se cierra la sesión.
+//   - user + token: la sesión (ver login/register más abajo).
+//   - beats, comments, challenges, ranking: vienen del BACKEND (MySQL) con
+//     fetch, a través de las funciones de data/api.js.
+//   - toplines, submissions: siguen simulados con mockData.js (no se conectaron
+//     en esta entrega).
+// CÓMO SE CARGAN LOS DATOS (useEffect + fetch):
+//   useEffect(() => { ... }, []) ejecuta el código UNA vez, cuando la app se
+//   monta (el [] vacío = "sin dependencias, no se vuelve a ejecutar"). Ahí se
+//   piden los datos al back; cuando llegan, se guardan con setBeats(...), etc.,
+//   y React re-dibuja las pantallas que los usan.
+//   Mientras tanto `loading` es true (las pantallas muestran "Cargando…"), y si
+//   el back no responde, `loadError` tiene un mensaje para mostrar.
+// POR QUÉ ACÁ Y NO EN CADA PÁGINA: si se publica un beat, el cambio tiene que
+//   verse en el listado, en Inicio y en la barra "En vivo". Con un solo lugar
+//   que guarda los datos, todos ven lo mismo.
 // PREGUNTA PROBABLE: "¿Qué pasa cuando llamo a setBeats?"
 //   → React guarda el nuevo array y vuelve a dibujar todos los componentes que
 //     usan beats (por eso el listado se actualiza solo).
 // PREGUNTA PROBABLE: "¿Por qué setX(nuevoArray) y no beats.push(...)?"
 //   → Porque en React el estado no se modifica directo: hay que darle un valor
 //     NUEVO al setter. Si mutás el array, React no se entera y no re-dibuja.
+// PREGUNTA PROBABLE: "¿Por qué el ranking hace un request por productor?"
+//   → GET /api/ranking devuelve solo { producerId, totalPoints }. Para mostrar
+//     el nombre, se pide GET /api/users/{id} de cada uno (son pocos). No se
+//     cambió el back del módulo de desafíos para no tocar código de otro
+//     integrante.
 // ============================================================================
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
+import { apiRequest, toBeat, toChallenge, toComment } from '../data/api'
 import * as mock from '../data/mockData'
 
-// Estado compartido de toda la app: la sesión simulada y los datos de demo.
-// Vive arriba de las rutas para que un cambio hecho en una pantalla (por
-// ejemplo, aceptar un topline en el detalle del beat) se vea también en otra
-// (Colaboraciones) sin pasar props por cada página. No hay backend: todo vive
-// en memoria, así que al recargar la página (F5) vuelve a los datos de demo.
+// Estado compartido de toda la app: la sesión y los datos. Vive arriba de las
+// rutas para que un cambio hecho en una pantalla se vea también en las otras
+// sin pasar props por cada página. Beats, comentarios, desafíos y ranking salen
+// del backend; toplines y entregas siguen simulados en memoria.
 const AppContext = createContext(null)
 
 // { children } = todo lo que va entre <AppProvider> y </AppProvider> (la app).
@@ -47,11 +58,78 @@ export function AppProvider({ children }) {
   // vuelve a entrar. Como todo lo demás, un F5 las vuelve a las de demo.
   // .map(u => ({ ...u, plan: 'FREE' })) copia cada usuario y le agrega plan.
   const [accounts, setAccounts] = useState(mock.users.map(u => ({ ...u, plan: 'FREE' })))
-  // Los datos de la demo arrancan con lo que hay en mockData.js.
-  const [beats, setBeats] = useState(mock.beats)
-  const [comments, setComments] = useState(mock.comments)
+  // Datos que vienen del backend: arrancan vacíos y se llenan en el useEffect.
+  const [beats, setBeats] = useState([])
+  const [comments, setComments] = useState([])
+  const [challenges, setChallenges] = useState([])
+  const [ranking, setRanking] = useState([])
+  // true mientras se espera la primera respuesta del back.
+  const [loading, setLoading] = useState(true)
+  // Mensaje para mostrar si el back no respondió ('' = sin error).
+  const [loadError, setLoadError] = useState('')
+  // Datos que siguen simulados (no se conectaron en esta entrega).
   const [toplines, setToplines] = useState(mock.toplines)
   const [submissions, setSubmissions] = useState(mock.submissions)
+
+  // Pide los comentarios de UN beat y reemplaza solo los de ese beat en el
+  // estado (los de los otros beats quedan como estaban). Se usa al cargar la
+  // app y después de comentar.
+  async function loadComments(beatId) {
+    const result = await apiRequest(`/api/beats/${beatId}/comments`)
+    if (!result.ok) return
+    const fresh = result.data.map(comment => toComment(comment, beatId))
+    setComments(current => [...current.filter(c => c.beatId !== beatId), ...fresh])
+  }
+
+  // Pide todos los beats al back. Se ordenan del más nuevo al más viejo porque
+  // las pantallas muestran primero lo último publicado. Después trae los
+  // comentarios de cada beat, porque el listado muestra cuántos tiene cada uno.
+  // Devuelve true/false para que quien la llama sepa si salió bien.
+  async function reloadBeats() {
+    const result = await apiRequest('/api/beats')
+    if (!result.ok) return false
+    const list = result.data.map(toBeat).sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : -1))
+    setBeats(list)
+    // Promise.all espera a que terminen todos los pedidos de comentarios.
+    await Promise.all(list.map(beat => loadComments(beat.id)))
+    return true
+  }
+
+  // Ranking: el back da { producerId, totalPoints } ya ordenado de mayor a
+  // menor. Se busca el nombre de cada productor con GET /api/users/{id}.
+  async function loadRanking() {
+    const result = await apiRequest('/api/ranking')
+    if (!result.ok) return
+    const entries = await Promise.all(result.data.map(async (entry, index) => {
+      const userResult = await apiRequest(`/api/users/${entry.producerId}`)
+      return {
+        position: index + 1,
+        name: userResult.ok ? userResult.data.displayName : `Productor ${entry.producerId}`,
+        points: entry.totalPoints,
+      }
+    }))
+    setRanking(entries)
+  }
+
+  async function loadChallenges() {
+    const result = await apiRequest('/api/challenges')
+    if (result.ok) setChallenges(result.data.map(toChallenge))
+  }
+
+  // Se ejecuta una sola vez al abrir la app ([] = sin dependencias).
+  // La función async va adentro porque useEffect no puede recibir una función
+  // async directamente (tiene que devolver nada o una función de limpieza).
+  useEffect(() => {
+    async function loadAll() {
+      const beatsOk = await reloadBeats()
+      if (!beatsOk) {
+        setLoadError('No se pudo conectar con el servidor. Revisá que el backend esté corriendo en el puerto 8080.')
+      }
+      await Promise.all([loadChallenges(), loadRanking()])
+      setLoading(false)
+    }
+    loadAll()
+  }, [])
 
   // Busca una cuenta por email. trim() saca espacios y toLowerCase() pasa a
   // minúsculas, así " Artista@MGW.com " encuentra a "artista@mgw.com".
@@ -98,8 +176,12 @@ export function AppProvider({ children }) {
   // findAccount) queda privado: solo se usa adentro de este archivo.
   const value = {
     user, login, register, upgradeToPremium, logout,
-    beats, setBeats,
-    comments, setComments,
+    // setBeats/setComments siguen publicados para ManageBeat (editar/borrar),
+    // que sigue simulado: cambia la pantalla pero no la base.
+    beats, setBeats, reloadBeats,
+    comments, setComments, loadComments,
+    challenges, ranking,
+    loading, loadError,
     toplines, setToplines,
     submissions, setSubmissions,
   }

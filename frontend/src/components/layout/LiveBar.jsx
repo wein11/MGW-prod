@@ -7,14 +7,14 @@
 //   que si publicás un beat, el número sube solo (React vuelve a dibujar).
 //   Regla de React: si un valor se puede calcular de otro, no hace falta useState.
 // El puntito rojo tiene aria-hidden porque es solo decoración.
+// DATOS: beats y challenges vienen del backend a través de AppContext.
 // ============================================================================
 import { useApp } from '../../context/AppContext'
-import { challenges } from '../../data/mockData'
 import './LiveBar.css'
 
-// Franja oscura de arriba con datos "en vivo" calculados de los datos simulados.
+// Franja oscura de arriba con datos "en vivo" calculados de los datos del backend.
 function LiveBar() {
-  const { beats } = useApp()
+  const { beats, challenges } = useApp()
   const openChallenges = challenges.filter(c => c.status !== 'CLOSED').length
 
   return (

@@ -13,6 +13,8 @@
 //   - ToplinesSection (le pasa beat e isOwner)
 //   Así cada archivo tiene una responsabilidad (criterio 8).
 // isOwner = hay sesión y el nombre del usuario es el dueño del beat.
+// DATOS: el beat sale de la lista que AppContext trae del backend. Mientras
+//   carga (loading) se muestra "Cargando…" en vez de "no encontrado".
 // ============================================================================
 import { useParams } from 'react-router-dom'
 import PageHeader from '../components/layout/PageHeader'
@@ -30,9 +32,15 @@ import './beats/Beats.css'
 // esta página solo decida qué se muestra según quién mira.
 function BeatDetailPage() {
   const { id } = useParams()
-  const { user, beats, comments } = useApp()
+  const { user, beats, comments, loading } = useApp()
   // useParams devuelve texto: se pasa a número para comparar con beat.id.
   const beat = beats.find(item => item.id === Number(id))
+
+  // Si se entra directo a /beats/3 (o se aprieta F5), los beats todavía no
+  // llegaron del back: hay que esperar antes de decir "no encontrado".
+  if (loading) {
+    return <PageHeader title="Cargando…" description="Buscando el beat en el servidor." />
+  }
 
   if (!beat) {
     return (
