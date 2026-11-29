@@ -56,7 +56,8 @@ public class Challenge {
 
     // El artista invitado actúa como jurado: es el único que puede elegir el
     // "opportunity pick" entre las submissions (ver ChallengeService.isGuestArtist).
-    @Column(name = "guest_artist_id", nullable = false)
+    // Es opcional: puede quedar en null si el desafío no tiene invitado.
+    @Column(name = "guest_artist_id")
     private Long guestArtistId;
 
     @Column(name = "prize_first")

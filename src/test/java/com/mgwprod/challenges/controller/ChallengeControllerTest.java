@@ -66,6 +66,29 @@ class ChallengeControllerTest {
     }
 
     @Test
+    void createChallengeReturns201WithoutGuestArtist() throws Exception {
+        Challenge request = new Challenge();
+        request.setTitle("Desafío abierto de trap");
+        request.setGenre("Trap");
+        request.setBpm(140);
+        request.setDeadline(Instant.now().plusSeconds(604800));
+
+        Challenge response = new Challenge();
+        response.setId(2L);
+        response.setTitle("Desafío abierto de trap");
+
+        when(challengeService.canCreateChallenge(1L)).thenReturn(true);
+        when(challengeService.create(eq(1L), any(Challenge.class))).thenReturn(response);
+
+        mockMvc.perform(post("/api/challenges")
+                        .requestAttr("userId", 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.title").value("Desafío abierto de trap"));
+    }
+
+    @Test
     void createChallengeReturns401WhenNotAuthenticated() throws Exception {
         Challenge request = new Challenge();
         request.setTitle("Creamos el próximo hit de RKT");

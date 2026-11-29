@@ -73,8 +73,13 @@ public class ChallengeService {
     }
 
     // El controller la usa para devolver 403 antes de elegir el opportunity pick.
+    // Si el desafío no tiene artista invitado (es opcional), nadie puede elegirlo:
+    // se devuelve false en vez de llamar .equals sobre null.
     @Transactional(readOnly = true)
     public boolean isGuestArtist(Challenge challenge, Long requestingUserId) {
+        if (challenge.getGuestArtistId() == null) {
+            return false;
+        }
         return challenge.getGuestArtistId().equals(requestingUserId);
     }
 
