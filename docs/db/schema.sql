@@ -28,6 +28,17 @@ CREATE TABLE sessions (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
+-- Códigos de "olvidé mi contraseña" (un uso, vencen a los 15 minutos).
+-- Si ya tenías la base creada, alcanza con correr solo este CREATE TABLE.
+CREATE TABLE password_resets (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    code VARCHAR(6) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    used BOOLEAN NOT NULL DEFAULT FALSE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
 CREATE TABLE beats (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     producer_id BIGINT NOT NULL,
@@ -91,7 +102,7 @@ CREATE TABLE challenges (
     music_key VARCHAR(20),
     theme VARCHAR(255),
     deadline DATETIME NOT NULL,
-    guest_artist_id BIGINT NOT NULL,
+    guest_artist_id BIGINT,
     prize_first VARCHAR(255),
     prize_second VARCHAR(255),
     prize_third VARCHAR(255),
@@ -100,6 +111,9 @@ CREATE TABLE challenges (
     FOREIGN KEY (guest_artist_id) REFERENCES users(id),
     FOREIGN KEY (created_by) REFERENCES users(id)
 );
+-- El artista invitado es opcional (guest_artist_id puede ser NULL). Si ya tenías la
+-- base creada cuando la columna era NOT NULL, alcanza con correr esto una sola vez:
+-- ALTER TABLE challenges MODIFY guest_artist_id BIGINT NULL;
 
 CREATE TABLE submissions (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,

@@ -5,6 +5,7 @@ import com.mgwprod.users.model.Session;
 import com.mgwprod.users.model.User;
 import com.mgwprod.users.repository.SessionRepository;
 import com.mgwprod.users.service.AuthService;
+import com.mgwprod.users.service.PasswordResetService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -32,6 +33,58 @@ class AuthControllerTest {
 
     @MockitoBean
     private SessionRepository sessionRepository;
+
+    @MockitoBean
+    private PasswordResetService passwordResetService;
+
+    @Test
+    void forgotPasswordReturns200EvenWhenEmailIsUnknown() throws Exception {
+        when(passwordResetService.requestReset("nadie@test.com")).thenReturn(null);
+
+        mockMvc.perform(post("/api/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"nadie@test.com\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void forgotPasswordReturns400WhenEmailIsBlank() throws Exception {
+        mockMvc.perform(post("/api/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void resetPasswordReturns200WhenCodeIsValid() throws Exception {
+        when(passwordResetService.resetPassword("artista@test.com", "123456", "nueva12345")).thenReturn(true);
+
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .param("code", "123456")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"artista@test.com\",\"password\":\"nueva12345\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void resetPasswordReturns400WhenCodeIsInvalidOrExpired() throws Exception {
+        when(passwordResetService.resetPassword("artista@test.com", "000000", "nueva12345")).thenReturn(false);
+
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .param("code", "000000")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"artista@test.com\",\"password\":\"nueva12345\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void resetPasswordReturns400WhenNewPasswordIsTooShort() throws Exception {
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .param("code", "123456")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"artista@test.com\",\"password\":\"corta\"}"))
+                .andExpect(status().isBadRequest());
+    }
 
     @Test
     void registerReturns201WithUserData() throws Exception {
