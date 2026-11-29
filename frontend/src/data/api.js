@@ -93,6 +93,8 @@ export function toBeat(beat) {
     description: beat.description ?? '',
     // producer viene de la relación @ManyToOne de Beat (solo lectura).
     ownerName: beat.producer?.displayName ?? '',
+    // id del productor: lo usa "Crear desafío" para elegir artista invitado.
+    ownerId: beat.producer?.id ?? null,
     publishedAt: toDateOnly(beat.createdAt),
     cover: COVER_BY_GENRE[beat.genre] ?? cover1,
   }

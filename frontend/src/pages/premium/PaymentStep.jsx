@@ -3,9 +3,10 @@
 // ----------------------------------------------------------------------------
 // QUÉ ES: el formulario de pago simulado (nombre, número, vencimiento, CVV y
 //   aceptar la política).
-// FORMATO MIENTRAS SE ESCRIBE: formatCardNumber agrupa de a 4 dígitos y
-//   formatExpiry agrega la barra (MM/AA). setField(key, format) aplica el
-//   formato antes de guardar en el estado.
+// FORMATO MIENTRAS SE ESCRIBE: formatCardNumber agrupa de a 4 dígitos.
+//   setField(key, format) aplica el formato antes de guardar en el estado.
+// VENCIMIENTO: <input type="month"> (calendario de mes y año) con min = mes
+//   actual, así no se puede escribir texto libre ni elegir un mes vencido.
 // VALIDACIONES: Luhn (isValidCardNumber), vencimiento no vencido
 //   (isValidExpiry), CVV de 3 o 4 dígitos, privacidad aceptada.
 // AUTOCOMPLETE (cc-name, cc-number...): le dice al navegador qué dato es cada
@@ -34,15 +35,18 @@ import { plans } from '../../data/mockData'
 
 const PREMIUM = plans.find(plan => plan.id === 'PREMIUM')
 
-// Ayudas de tipeo: dejan solo dígitos y arman el formato mientras se escribe,
-// así la persona no tiene que poner espacios ni la barra a mano.
+// Ayuda de tipeo: deja solo dígitos y arma el formato mientras se escribe,
+// así la persona no tiene que poner los espacios a mano.
 function formatCardNumber(value) {
   return value.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ')
 }
 
-function formatExpiry(value) {
-  const digits = value.replace(/\D/g, '').slice(0, 4)
-  return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits
+// Mes actual en formato "AAAA-MM", el que usa <input type="month">.
+// Es el mínimo del calendario de vencimiento: una tarjeta que vence este mes
+// todavía sirve, una del mes pasado no.
+function currentMonth() {
+  const today = new Date()
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
 }
 
 // Paso 2: datos de la tarjeta. IMPORTANTE (datos sensibles): el número, el
@@ -72,12 +76,12 @@ function PaymentStep({ onBack, onPaid }) {
     } else if (!isValidCardNumber(form.cardNumber)) {
       found.cardNumber = 'El número de tarjeta no es válido. Revisalo.'
     }
+    // El calendario ya no deja escribir texto ni elegir meses pasados; esta
+    // validación queda de respaldo (por ejemplo, navegadores sin calendario).
     if (!isRequired(form.cardExpiry)) {
-      found.cardExpiry = 'Ingresá el vencimiento (MM/AA).'
-    } else if (!/^\d{2}\/\d{2}$/.test(form.cardExpiry)) {
-      found.cardExpiry = 'Usá el formato MM/AA, por ejemplo 10/28.'
+      found.cardExpiry = 'Elegí el mes y el año de vencimiento.'
     } else if (!isValidExpiry(form.cardExpiry)) {
-      found.cardExpiry = 'La tarjeta está vencida o el mes no es válido.'
+      found.cardExpiry = 'La tarjeta está vencida o la fecha no es válida.'
     }
     if (!isRequired(form.cardCvv)) {
       found.cardCvv = 'Ingresá el código de seguridad.'
@@ -133,15 +137,18 @@ function PaymentStep({ onBack, onPaid }) {
             required
           />
           <div className="field-row">
+            {/* type="month": el navegador muestra un calendario de mes y año,
+                así no se puede escribir cualquier cosa. min = mes actual: los
+                meses anteriores aparecen deshabilitados. */}
             <FormField
               id="cardExpiry"
-              label="Vencimiento (MM/AA)"
+              label="Vencimiento"
+              type="month"
+              min={currentMonth()}
               value={form.cardExpiry}
-              onChange={setField('cardExpiry', formatExpiry)}
+              onChange={setField('cardExpiry')}
               error={errors.cardExpiry}
-              placeholder="MM/AA"
               autoComplete="cc-exp"
-              inputMode="numeric"
               required
             />
             <FormField

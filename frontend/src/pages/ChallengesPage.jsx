@@ -14,6 +14,8 @@
 //   - votesSent (useState): cuántos votos mandó, para el mensaje de éxito.
 // REGLAS (canVote): no podés votar tu propia entrega ni votar dos veces, y
 //   solo se vota si el desafío está en votación (VOTING).
+// CREAR DESAFÍO: CreateChallengeForm (hijo) se ve solo con cuenta de
+//   discográfica y crea el desafío en el backend (POST /api/challenges).
 // VoteForm es un componente hijo; esta página le pasa las opciones y la
 //   función onVote. El mensaje de "voto registrado" lo muestra ESTA página
 //   (ver el comentario de VoteForm para el porqué).
@@ -33,6 +35,7 @@ import StatusBadge from '../components/ui/StatusBadge'
 import { useApp } from '../context/AppContext'
 import { JURY_WEIGHTS, PRIZE_POINTS } from '../data/mockData'
 import { formatDate, plural } from '../utils/format'
+import CreateChallengeForm from './challenges/CreateChallengeForm'
 import Podium from './challenges/Podium'
 import VoteForm from './challenges/VoteForm'
 import './challenges/Challenges.css'
@@ -122,6 +125,7 @@ function ChallengesPage() {
     return (
       <>
         <PageHeader title="Desafíos" description="Competí con tu beat y sumá puntos." />
+        <CreateChallengeForm />
         <section className="section">
           <div className="container">
             <EmptyState title={loading ? 'Cargando…' : loadError ? 'Sin conexión' : 'No hay desafíos abiertos'}>
@@ -162,6 +166,9 @@ function ChallengesPage() {
         Al cerrar se reparten {PRIZE_POINTS.join(', ')} puntos. Ganar un desafío verifica tu
         perfil.
       </JuryBand>
+
+      {/* Solo se ve con una cuenta de discográfica (el componente decide). */}
+      <CreateChallengeForm />
 
       <section className="section" aria-labelledby="challenges-title">
         <div className="container">

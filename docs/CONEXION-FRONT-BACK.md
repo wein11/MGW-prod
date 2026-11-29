@@ -13,7 +13,9 @@ Documento para estudiar y defender la conexión del frontend (React) con el back
 | Publicar beat | Sí (con token) | `POST /api/beats` |
 | Ver comentarios de un beat | Sí | `GET /api/beats/{id}/comments` |
 | Comentar | Sí (con token) | `POST /api/beats/{id}/comments` |
-| Desafíos (lista) | Sí, solo lectura | `GET /api/challenges` |
+| Desafíos (lista) | Sí | `GET /api/challenges` |
+| Crear desafío (solo discográfica) | Sí (con token) | `POST /api/challenges` |
+| Recuperar contraseña | Sí (código simulado en la consola) | `POST /api/auth/forgot-password` + `POST /api/auth/reset-password?code=` |
 | Ranking | Sí, solo lectura | `GET /api/ranking` + `GET /api/users/{id}` |
 | Editar / borrar beat, toplines, votar, Premium, Contacto | **No**, siguen simulados | — |
 
@@ -125,7 +127,50 @@ cargados en `schema.sql` y el back rechaza `ADMIN` en el registro (403).
 10. **¿Qué quedó sin conectar y por qué?** Toplines, votos, Premium, Contacto y editar/borrar beat.
     Se priorizó el recorrido principal (sesión, lectura y escritura) para la presentación.
 
-## 7. Cómo levantarlo para la demo
+## 7. Correcciones del profesor (29/11)
+
+**Discográfica crea desafíos.** El back ya lo permitía (`canCreateChallenge`: DISCOGRAFICA o ADMIN).
+Se agregó `CreateChallengeForm` arriba de `/desafios`, visible solo con cuenta de discográfica.
+El **artista invitado pasó a ser opcional**: `guest_artist_id` acepta NULL, el controller solo
+valida que exista y sea artista *si vino*, y `isGuestArtist` devuelve `false` cuando no hay
+invitado (antes tiraba NullPointerException). La lista de artistas para elegir sale de los
+beats ya cargados (cada beat trae su productor), sin endpoint nuevo. La fecha de cierre es un
+`<input type="date">` con `min` = mañana.
+
+**Recuperar contraseña** (link "¿Olvidaste tu contraseña?" en el login → `/recuperar`):
+1. Email → `POST /api/auth/forgot-password`. El back genera un código de 6 dígitos
+   (`SecureRandom`), lo guarda en la tabla `password_resets` con vencimiento a 15 minutos y
+   **simula el mail imprimiéndolo en la consola del back**: `[MAIL SIMULADO] Código ...: 026097`.
+   Responde 200 aunque el email no exista, para no revelar qué emails tienen cuenta.
+2. Código + contraseña nueva → `POST /api/auth/reset-password?code=026097` con `{email, password}`.
+   Si el código es de ese email, no venció y no se usó: guarda el **hash** nuevo y marca el
+   código como usado (no se puede reusar). Si no: 400.
+- Entidad `PasswordReset` + `PasswordResetRepository` (query derivada
+  `findFirstByUserEmailAndCodeAndUsedFalse`) + `PasswordResetService`. Mismo patrón que `Session`.
+- En la demo: pedir el código en la pantalla y copiarlo de la terminal donde corre el back.
+
+**Vencimiento de la tarjeta.** Pasó de texto libre "MM/AA" a `<input type="month">`: el navegador
+muestra un calendario de mes y año, no deja escribir cualquier cosa y `min` = mes actual
+deshabilita los meses vencidos. `isValidExpiry` queda de respaldo (valida "AAAA-MM" y que no
+esté vencida) por si un navegador no muestra el calendario (Safari y Firefox de escritorio lo
+muestran como texto: **presentar en Chrome**).
+
+Preguntas probables:
+- **¿Por qué el código se ve en la consola y no llega por mail?** No tenemos servidor de mail;
+  el flujo es el real (código, vencimiento, un solo uso), solo el envío está simulado.
+- **¿Por qué responde 200 si el email no existe?** Para no filtrar qué emails están registrados,
+  igual que el 401 genérico del login.
+- **¿Qué pasa si el desafío no tiene artista invitado?** Nadie puede elegir el "opportunity pick"
+  y en el puntaje el voto del invitado simplemente no aparece.
+
+**Si ya tenías la base creada**, correr una vez (no borra nada):
+
+```sql
+ALTER TABLE challenges MODIFY guest_artist_id BIGINT NULL;
+-- y el CREATE TABLE password_resets de docs/db/schema.sql
+```
+
+## 8. Cómo levantarlo para la demo
 
 ```bash
 # Base (una vez, sobre una base vacía)

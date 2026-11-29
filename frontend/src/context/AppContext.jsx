@@ -122,7 +122,9 @@ export function AppProvider({ children }) {
     setRanking(entries)
   }
 
-  async function loadChallenges() {
+  // Pide la lista de desafíos. Se usa al abrir la app y después de que una
+  // discográfica crea uno nuevo (CreateChallengeForm).
+  async function reloadChallenges() {
     const result = await apiRequest('/api/challenges')
     if (result.ok) setChallenges(result.data.map(toChallenge))
   }
@@ -136,7 +138,7 @@ export function AppProvider({ children }) {
       if (!beatsOk) {
         setLoadError('No se pudo conectar con el servidor. Revisá que el backend esté corriendo en el puerto 8080.')
       }
-      await Promise.all([loadChallenges(), loadRanking()])
+      await Promise.all([reloadChallenges(), loadRanking()])
       setLoading(false)
     }
     loadAll()
@@ -205,14 +207,14 @@ export function AppProvider({ children }) {
   }
 
   // Todo lo que se publica en el Context. Lo que no está acá (premiumIds,
-  // loadRanking, loadChallenges) queda privado: solo se usa adentro de este archivo.
+  // loadRanking) queda privado: solo se usa adentro de este archivo.
   const value = {
     user, token, login, register, upgradeToPremium, logout,
     // setBeats/setComments siguen publicados para ManageBeat (editar/borrar),
     // que sigue simulado: cambia la pantalla pero no la base.
     beats, setBeats, reloadBeats,
     comments, setComments, loadComments,
-    challenges, ranking,
+    challenges, reloadChallenges, ranking,
     loading, loadError,
     toplines, setToplines,
     submissions, setSubmissions,

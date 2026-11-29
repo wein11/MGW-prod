@@ -114,6 +114,9 @@ function LoginPage() {
           autoComplete="current-password"
           required
         />
+        <p className="auth-forgot">
+          <Link to="/recuperar">¿Olvidaste tu contraseña?</Link>
+        </p>
         <Button type="submit" disabled={sending} className="auth-submit">
           {sending ? 'Enviando…' : 'Entrar'}
         </Button>

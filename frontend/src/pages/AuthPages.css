@@ -81,3 +81,21 @@
 .auth-page > p {
   margin-top: var(--space-4);
 }
+
+/* "Pedir otro código" (Recuperar contraseña): es un <button> porque no cambia
+   de página, solo vuelve al paso 1; se ve como un link del resto de la app. */
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary-dark);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Link "¿Olvidaste tu contraseña?" debajo del formulario de login. */
+.auth-forgot {
+  margin-top: var(--space-3);
+  text-align: right;
+}
