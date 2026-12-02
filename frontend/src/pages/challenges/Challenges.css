@@ -163,3 +163,21 @@
     height: 3rem;
   }
 }
+
+/* ---------- Crear desafío (solo discográficas) ---------- */
+
+.challenge-form {
+  max-width: 48rem;
+  margin-bottom: var(--space-3);
+}
+
+.challenge-form .btn {
+  margin-bottom: var(--space-3);
+}
+
+/* Dos campos por fila en escritorio; en celular se apilan solos. */
+.challenge-grid {
+  display: grid;
+  gap: 0 var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}

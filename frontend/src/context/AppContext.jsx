@@ -19,6 +19,10 @@ export function AppProvider({ children }) {
   const [comments, setComments] = useState(mock.comments)
   const [toplines, setToplines] = useState(mock.toplines)
   const [submissions, setSubmissions] = useState(mock.submissions)
+  // Los desafíos también son estado y no una constante importada: una
+  // discográfica puede crear uno desde /desafios y tiene que aparecer en la
+  // lista, en el contador del inicio y en la franja "En vivo" de arriba.
+  const [challenges, setChallenges] = useState(mock.challenges)
 
   function findAccount(email) {
     return accounts.find(a => a.email === email.trim().toLowerCase())
@@ -58,6 +62,7 @@ export function AppProvider({ children }) {
     comments, setComments,
     toplines, setToplines,
     submissions, setSubmissions,
+    challenges, setChallenges,
   }
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

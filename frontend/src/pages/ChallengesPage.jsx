@@ -7,8 +7,9 @@ import Button from '../components/ui/Button'
 import EmptyState from '../components/ui/EmptyState'
 import StatusBadge from '../components/ui/StatusBadge'
 import { useApp } from '../context/AppContext'
-import { JURY_WEIGHTS, PRIZE_POINTS, challenges } from '../data/mockData'
+import { JURY_WEIGHTS, PRIZE_POINTS } from '../data/mockData'
 import { formatDate, plural } from '../utils/format'
+import CreateChallengeForm from './challenges/CreateChallengeForm'
 import Podium from './challenges/Podium'
 import VoteForm from './challenges/VoteForm'
 import './challenges/Challenges.css'
@@ -40,7 +41,7 @@ function pickFeatured(list) {
 // Desafíos (wireframe 5): el destacado arriba, la lista de los tres, las
 // entregas del destacado con su voto, y el podio del que ya cerró.
 function ChallengesPage() {
-  const { user, submissions, setSubmissions } = useApp()
+  const { user, challenges, submissions, setSubmissions } = useApp()
   // Cuántos votos se enviaron en esta visita. Sirve de dos cosas: saber si hay
   // que mostrar la confirmación, y como key del Alert, para que al votar dos
   // veces seguidas el mensaje se vuelva a montar y el lector de pantalla lo
@@ -105,6 +106,9 @@ function ChallengesPage() {
             </EmptyState>
           </div>
         </section>
+        {/* El alta va también acá: si no queda ningún desafío abierto, es
+            justo cuando una discográfica necesita crear el próximo. */}
+        <CreateChallengeForm />
       </>
     )
   }
@@ -233,6 +237,8 @@ function ChallengesPage() {
       </section>
 
       {closed && <Podium challenge={closed} />}
+
+      <CreateChallengeForm />
     </>
   )
 }
