@@ -17,15 +17,17 @@ import { plans } from '../../data/mockData'
 
 const PREMIUM = plans.find(plan => plan.id === 'PREMIUM')
 
-// Ayudas de tipeo: dejan solo dígitos y arman el formato mientras se escribe,
-// así la persona no tiene que poner espacios ni la barra a mano.
+// Ayuda de tipeo: deja solo dígitos y agrupa de a cuatro mientras se escribe,
+// así la persona no tiene que poner los espacios a mano.
 function formatCardNumber(value) {
   return value.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ')
 }
 
-function formatExpiry(value) {
-  const digits = value.replace(/\D/g, '').slice(0, 4)
-  return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits
+// Mes mínimo que ofrece el calendario: el actual. Una tarjeta que vence el
+// mes pasado no sirve, así que no tiene sentido poder elegirlo.
+function currentMonth() {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 }
 
 // Paso 2: datos de la tarjeta. IMPORTANTE (datos sensibles): el número, el
@@ -56,10 +58,10 @@ function PaymentStep({ onBack, onPaid }) {
       found.cardNumber = 'El número de tarjeta no es válido. Revisalo.'
     }
     if (!isRequired(form.cardExpiry)) {
-      found.cardExpiry = 'Ingresá el vencimiento (MM/AA).'
-    } else if (!/^\d{2}\/\d{2}$/.test(form.cardExpiry)) {
-      found.cardExpiry = 'Usá el formato MM/AA, por ejemplo 10/28.'
+      found.cardExpiry = 'Elegí el mes y el año de vencimiento.'
     } else if (!isValidExpiry(form.cardExpiry)) {
+      // Se valida igual aunque el calendario tenga `min`: en los navegadores
+      // que no dibujan el selector, el mes se puede escribir a mano.
       found.cardExpiry = 'La tarjeta está vencida o el mes no es válido.'
     }
     if (!isRequired(form.cardCvv)) {
@@ -118,13 +120,13 @@ function PaymentStep({ onBack, onPaid }) {
           <div className="field-row">
             <FormField
               id="cardExpiry"
-              label="Vencimiento (MM/AA)"
+              label="Vencimiento"
+              type="month"
               value={form.cardExpiry}
-              onChange={setField('cardExpiry', formatExpiry)}
+              onChange={setField('cardExpiry')}
               error={errors.cardExpiry}
-              placeholder="MM/AA"
+              min={currentMonth()}
               autoComplete="cc-exp"
-              inputMode="numeric"
               required
             />
             <FormField

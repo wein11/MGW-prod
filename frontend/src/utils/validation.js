@@ -52,12 +52,14 @@ export function isValidCardNumber(value) {
   return sum % 10 === 0
 }
 
-// Vencimiento MM/AA: la tarjeta sirve hasta el último día de ese mes.
+// Vencimiento en formato AAAA-MM, que es el valor que entrega el selector de
+// mes del navegador (<input type="month">). La tarjeta sirve hasta el último
+// día de ese mes.
 export function isValidExpiry(value, today = new Date()) {
-  const match = /^(\d{2})\/(\d{2})$/.exec(String(value ?? '').trim())
+  const match = /^(\d{4})-(\d{2})$/.exec(String(value ?? '').trim())
   if (!match) return false
-  const month = Number(match[1])
-  const year = 2000 + Number(match[2])
+  const year = Number(match[1])
+  const month = Number(match[2])
   if (month < 1 || month > 12) return false
   // El día 0 del mes siguiente es el último día del mes indicado.
   const lastDay = new Date(year, month, 0, 23, 59, 59)
