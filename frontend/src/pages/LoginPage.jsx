@@ -90,6 +90,9 @@ function LoginPage() {
         {failed && <Alert kind="error">El email o la contraseña no son correctos.</Alert>}
       </form>
       <p>
+        <Link to="/recuperar">¿Olvidaste tu contraseña?</Link>
+      </p>
+      <p>
         ¿No tenés cuenta? <Link to="/registro">Registrate</Link>
       </p>
     </div>

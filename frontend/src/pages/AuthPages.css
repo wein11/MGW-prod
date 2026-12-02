@@ -76,3 +76,9 @@
 .auth-page > p {
   margin-top: var(--space-4);
 }
+
+/* Los links del pie del Login van juntos: el aire grande se pone una sola
+   vez, después del botón. */
+.auth-page > p + p {
+  margin-top: var(--space-2);
+}

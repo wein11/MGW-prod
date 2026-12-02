@@ -7,6 +7,7 @@ import BeatsPage from './pages/BeatsPage'
 import ChallengesPage from './pages/ChallengesPage'
 import CollaborationsPage from './pages/CollaborationsPage'
 import ContactPage from './pages/ContactPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -38,6 +39,7 @@ function App() {
         <Route element={<AuthLayout />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/registro" element={<RegisterPage />} />
+          <Route path="/recuperar" element={<ForgotPasswordPage />} />
         </Route>
       </Routes>
     </BrowserRouter>
