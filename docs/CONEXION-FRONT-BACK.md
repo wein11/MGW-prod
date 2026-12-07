@@ -151,7 +151,8 @@ beats ya cargados (cada beat trae su productor), sin endpoint nuevo. La fecha de
 
 **Vencimiento de la tarjeta.** Pasó de texto libre "MM/AA" a `<input type="month">`: el navegador
 muestra un calendario de mes y año, no deja escribir cualquier cosa y `min` = mes actual
-deshabilita los meses vencidos. `isValidExpiry` queda de respaldo (valida "AAAA-MM" y que no
+deshabilita los meses vencidos; `max` = diciembre de dentro de 20 años (`MAX_CARD_YEARS`), porque
+una tarjeta real vence a 3-5 años de emitida y sin tope se podía poner "vence en 2150". `isValidExpiry` queda de respaldo (valida "AAAA-MM" y que no
 esté vencida) por si un navegador no muestra el calendario (Safari y Firefox de escritorio lo
 muestran como texto: **presentar en Chrome**).
 

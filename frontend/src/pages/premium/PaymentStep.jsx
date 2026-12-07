@@ -29,6 +29,7 @@ import {
   isValidCardNumber,
   isValidCvv,
   isValidExpiry,
+  MAX_CARD_YEARS,
   maskCard,
 } from '../../utils/validation'
 import { plans } from '../../data/mockData'
@@ -47,6 +48,12 @@ function formatCardNumber(value) {
 function currentMonth() {
   const today = new Date()
   return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
+}
+
+// Último mes que se puede elegir: diciembre de dentro de MAX_CARD_YEARS años.
+// Es el máximo del calendario (no deja elegir, por ejemplo, 2150).
+function lastAllowedMonth() {
+  return `${new Date().getFullYear() + MAX_CARD_YEARS}-12`
 }
 
 // Paso 2: datos de la tarjeta. IMPORTANTE (datos sensibles): el número, el
@@ -81,7 +88,7 @@ function PaymentStep({ onBack, onPaid }) {
     if (!isRequired(form.cardExpiry)) {
       found.cardExpiry = 'Elegí el mes y el año de vencimiento.'
     } else if (!isValidExpiry(form.cardExpiry)) {
-      found.cardExpiry = 'La tarjeta está vencida o la fecha no es válida.'
+      found.cardExpiry = `La tarjeta está vencida o la fecha no es válida (máximo ${MAX_CARD_YEARS} años desde hoy).`
     }
     if (!isRequired(form.cardCvv)) {
       found.cardCvv = 'Ingresá el código de seguridad.'
@@ -138,13 +145,14 @@ function PaymentStep({ onBack, onPaid }) {
           />
           <div className="field-row">
             {/* type="month": el navegador muestra un calendario de mes y año,
-                así no se puede escribir cualquier cosa. min = mes actual: los
-                meses anteriores aparecen deshabilitados. */}
+                así no se puede escribir cualquier cosa. min = mes actual (los
+                meses anteriores aparecen deshabilitados) y max = tope de años. */}
             <FormField
               id="cardExpiry"
               label="Vencimiento"
               type="month"
               min={currentMonth()}
+              max={lastAllowedMonth()}
               value={form.cardExpiry}
               onChange={setField('cardExpiry')}
               error={errors.cardExpiry}
