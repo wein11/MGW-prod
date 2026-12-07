@@ -64,8 +64,9 @@ back para un solo origen (`http://localhost:5173`), no para cualquiera (`*`).
 
 **Token de sesión.** Al hacer login el back crea una fila en `sessions` con un token aleatorio y lo
 devuelve. El front lo guarda en `useState` y lo manda en cada request que necesita saber quién es
-(`Authorization: Bearer ...`). Está solo en memoria: F5 lo borra y hay que volver a entrar. La
-contraseña nunca se guarda en el front.
+(`Authorization: Bearer ...`). Además lo copia a `localStorage` (memoria del navegador que
+sobrevive al F5), así al recargar se sigue logueado; "Salir" la borra. La contraseña nunca se
+guarda en el front.
 
 **useEffect + fetch.** `useEffect(() => { ... }, [])` corre una vez cuando se monta la app. Ahí se
 piden los datos; mientras llegan, `loading` es `true` y las pantallas muestran "Cargando…". Si el back
@@ -112,8 +113,12 @@ cargados en `schema.sql` y el back rechaza `ADMIN` en el registro (403).
 3. **¿Qué pasa si el back está apagado?** `fetch` falla, `apiRequest` devuelve `ok: false, status: 0` y
    las pantallas avisan: Inicio, Beats, detalle, Desafíos y Ranking muestran "No se pudo conectar con
    el servidor"; Login, Registro, Publicar y Comentar muestran su propio mensaje de error.
-4. **¿Dónde se guarda la sesión en el front? ¿Qué pasa con F5?** En `useState` del `AppContext`. F5
-   reinicia React y se pierde: hay que volver a entrar.
+4. **¿Dónde se guarda la sesión en el front? ¿Qué pasa con F5?** En `useState` del `AppContext`
+   y una copia en `localStorage` (clave `mgw-session`: usuario, token y vencimiento). F5 reinicia
+   React, pero `useState(() => loadStoredSession())` arranca con la copia: se sigue logueado.
+   Si el token ya venció (24 h) no se recupera. "Salir" borra la copia.
+   - **¿Es seguro?** Para el TPO sí; el tradeoff es que cualquier script de la página puede leer
+     `localStorage`. En producción se usaría una cookie `httpOnly` (Spring Security, no visto).
 5. **¿Por qué `async/await`?** `fetch` devuelve una Promise; `await` espera la respuesta sin bloquear
    la página, y el código queda en orden de lectura.
 6. **¿Qué devuelve el login?** La entidad `Session` en JSON: `token`, `expiresAt` y el `user` (sin la

@@ -564,6 +564,8 @@ Siempre creamos una nueva con spread, `map` o `filter`.
 En memoria (estado de React en `AppContext`). Al recargar vuelven los datos de ejemplo y se
 cierra la sesión. La rúbrica no exige persistencia ("no se exige guardar datos de forma
 permanente"). En la demo: **no apretar F5** después de loguearse.
+> **Actualizado:** con el back conectado, los datos están en MySQL y la sesión se guarda en
+> `localStorage`: F5 ya no cierra la sesión. Ver `docs/CONEXION-FRONT-BACK.md`.
 
 **¿Cómo validan los formularios?**
 Del lado del cliente con funciones puras en `validation.js`. Ponemos `noValidate`
@@ -619,6 +621,7 @@ rutas en 3 tamaños de pantalla.
    Chrome (DevTools → Lighthouse) sobre `npm run build && npm run preview` y anotar el puntaje.
 3. **Los datos y la sesión no persisten** al recargar (en memoria). Es aceptado por la
    rúbrica; decirlo como decisión, no como olvido. En la demo, no apretar F5.
+   **Resuelto:** datos en MySQL y sesión en `localStorage` (sobrevive al F5).
 4. ~~El rol LABEL no tiene pantalla de "crear desafío"~~ **Resuelto (corrección del profe):**
    la discográfica crea desafíos desde `/desafios` (ver `docs/CONEXION-FRONT-BACK.md`, sección 7).
 5. **Lo más difícil de explicar** (prepararlo bien): la `key` usada para reiniciar `VoteForm`

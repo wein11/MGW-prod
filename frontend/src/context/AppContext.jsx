@@ -14,7 +14,8 @@
 // QUÉ GUARDA:
 //   - user + token: la sesión. login() y register() llaman al back; el token
 //     que devuelve el login se manda después en los requests que lo necesitan
-//     (publicar, comentar). F5 = se pierde el token = hay que volver a entrar.
+//     (publicar, comentar). Se copia a localStorage, así al apretar F5 se
+//     sigue logueado (hasta que el token vence a las 24 h o se toca "Salir").
 //   - beats, comments, challenges, ranking: vienen del BACKEND (MySQL) con
 //     fetch, a través de las funciones de data/api.js.
 //   - toplines, submissions: siguen simulados con mockData.js (no se conectaron
@@ -54,15 +55,38 @@ import * as mock from '../data/mockData'
 // del backend; toplines y entregas siguen simulados en memoria.
 const AppContext = createContext(null)
 
+// Clave con la que se guarda la sesión en localStorage.
+const SESSION_KEY = 'mgw-session'
+
+// Lee la sesión guardada en localStorage al abrir la app (o al apretar F5).
+// localStorage es una memoria del navegador que NO se borra al recargar la
+// página (useState sí). Guarda solo texto, por eso se usa JSON.parse.
+// Devuelve null si no hay sesión, si venció (el back la da por vencida a las
+// 24 h: no tiene sentido arrancar logueado con un token que ya no sirve) o si
+// el navegador no deja leer localStorage (por eso el try/catch).
+function loadStoredSession() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(SESSION_KEY))
+    if (!stored || new Date(stored.expiresAt) <= new Date()) return null
+    return stored
+  } catch {
+    return null
+  }
+}
+
 // { children } = todo lo que va entre <AppProvider> y </AppProvider> (la app).
 export function AppProvider({ children }) {
   // user: { id, name, role: 'ARTIST' | 'LABEL' | 'ADMIN', plan: 'FREE' | 'PREMIUM' }
   // o null si no hay sesión.
-  const [user, setUser] = useState(null)
+  // useState(() => ...): la función corre UNA sola vez, al montar. Así la
+  // sesión arranca con lo que haya en localStorage (sobrevive al F5).
+  const [user, setUser] = useState(() => loadStoredSession()?.user ?? null)
   // token: el string que devuelve POST /api/auth/login. Se manda en cada
   // request que necesita sesión (header Authorization: Bearer <token>).
-  // Vive solo en memoria: al apretar F5 se pierde y hay que volver a entrar.
-  const [token, setToken] = useState(null)
+  const [token, setToken] = useState(() => loadStoredSession()?.token ?? null)
+  // Cuándo vence el token (lo manda el back en el login). Se guarda para no
+  // recuperar una sesión vencida al recargar.
+  const [expiresAt, setExpiresAt] = useState(() => loadStoredSession()?.expiresAt ?? null)
   // Premium sigue SIMULADO: se guardan los ids de usuarios que "pagaron" en
   // esta visita, así si salen y vuelven a entrar siguen siendo Premium.
   const [premiumIds, setPremiumIds] = useState([])
@@ -129,6 +153,23 @@ export function AppProvider({ children }) {
     if (result.ok) setChallenges(result.data.map(toChallenge))
   }
 
+  // Copia la sesión a localStorage cada vez que cambia (login, Premium,
+  // logout). [user, token, expiresAt] = "volvé a ejecutar esto cuando cambie
+  // alguno de estos tres". Sin sesión (logout) se borra la copia.
+  // Se guarda id, nombre, rol, plan, token y vencimiento: nunca la contraseña.
+  useEffect(() => {
+    try {
+      if (user && token) {
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ user, token, expiresAt }))
+      } else {
+        localStorage.removeItem(SESSION_KEY)
+      }
+    } catch {
+      // Navegador sin localStorage (por ejemplo, modo privado estricto): la
+      // sesión sigue funcionando, solo que no sobrevive al F5.
+    }
+  }, [user, token, expiresAt])
+
   // Se ejecuta una sola vez al abrir la app ([] = sin dependencias).
   // La función async va adentro porque useEffect no puede recibir una función
   // async directamente (tiene que devolver nada o una función de limpieza).
@@ -160,6 +201,7 @@ export function AppProvider({ children }) {
     if (!result.ok) return 'error'
     const backUser = result.data.user
     setToken(result.data.token)
+    setExpiresAt(result.data.expiresAt)
     setUser({
       id: backUser.id,
       name: backUser.displayName,
@@ -201,9 +243,11 @@ export function AppProvider({ children }) {
 
   // Cerrar sesión = olvidar el usuario y el token. Las páginas que miran
   // `user` se re-dibujan solas (por ejemplo, el Header vuelve a mostrar "Entrar").
+  // El useEffect de arriba ve user = null y borra la copia de localStorage.
   function logout() {
     setUser(null)
     setToken(null)
+    setExpiresAt(null)
   }
 
   // Todo lo que se publica en el Context. Lo que no está acá (premiumIds,
