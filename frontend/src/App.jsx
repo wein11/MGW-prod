@@ -4,9 +4,11 @@ import Layout from './components/layout/Layout'
 import AboutPage from './pages/AboutPage'
 import BeatDetailPage from './pages/BeatDetailPage'
 import BeatsPage from './pages/BeatsPage'
+import ChallengeDetailPage from './pages/ChallengeDetailPage'
 import ChallengesPage from './pages/ChallengesPage'
 import CollaborationsPage from './pages/CollaborationsPage'
 import ContactPage from './pages/ContactPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -28,6 +30,7 @@ function App() {
           <Route path="/beats/:id" element={<BeatDetailPage />} />
           <Route path="/colaboraciones" element={<CollaborationsPage />} />
           <Route path="/desafios" element={<ChallengesPage />} />
+          <Route path="/desafios/:id" element={<ChallengeDetailPage />} />
           <Route path="/ranking" element={<RankingPage />} />
           <Route path="/premium" element={<PremiumPage />} />
           <Route path="/nosotros" element={<AboutPage />} />
@@ -38,6 +41,7 @@ function App() {
         <Route element={<AuthLayout />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/registro" element={<RegisterPage />} />
+          <Route path="/recuperar" element={<ForgotPasswordPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

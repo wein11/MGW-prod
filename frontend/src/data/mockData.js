@@ -116,9 +116,19 @@ export const challenges = [
 
 // Entregas de los desafíos. votedByMe simula que el usuario actual ya votó.
 export const submissions = [
-  { id: 1, challengeId: 1, beatTitle: 'Madrugada Fría', producerName: 'Kira Beats', bpm: 150, votedByMe: false },
-  { id: 2, challengeId: 1, beatTitle: 'Calle Oscura', producerName: 'Tomi Loop', bpm: 142, votedByMe: true },
-  { id: 3, challengeId: 1, beatTitle: 'Noche en Palermo', producerName: 'DJ Nova', bpm: 140, votedByMe: false },
+  // Cada entrega lleva su audioUrl: sin el link, el jurado tendría que votar
+  // un beat que no puede escuchar. Las que coinciden con un beat del catálogo
+  // usan el mismo link que ahí.
+  { id: 1, challengeId: 1, beatTitle: 'Madrugada Fría', producerName: 'Kira Beats', bpm: 150, audioUrl: 'https://soundcloud.com/kirabeats/madrugada-fria', votedByMe: false },
+  { id: 2, challengeId: 1, beatTitle: 'Calle Oscura', producerName: 'Tomi Loop', bpm: 142, audioUrl: 'https://soundcloud.com/tomiloop/calle-oscura', votedByMe: true },
+  { id: 3, challengeId: 1, beatTitle: 'Noche en Palermo', producerName: 'DJ Nova', bpm: 140, audioUrl: 'https://soundcloud.com/djnova/noche-en-palermo', votedByMe: false },
+  // Entregas del desafío 3, que ya cerró. Tienen que existir: el podio
+  // premia a tres productores, y un podio sin entregas no se sostiene.
+  // Son cuatro y el podio son tres, que es lo normal: no todos entran.
+  { id: 4, challengeId: 3, beatTitle: 'Vinilo Rayado', producerName: 'DJ Nova', bpm: 90, audioUrl: 'https://soundcloud.com/djnova/vinilo-rayado', votedByMe: false },
+  { id: 5, challengeId: 3, beatTitle: 'Esquina y Bandoneón', producerName: 'Kira Beats', bpm: 88, audioUrl: 'https://soundcloud.com/kirabeats/esquina-y-bandoneon', votedByMe: false },
+  { id: 6, challengeId: 3, beatTitle: 'Río de Plata', producerName: 'Tomi Loop', bpm: 90, audioUrl: 'https://soundcloud.com/tomiloop/rio-de-plata', votedByMe: false },
+  { id: 7, challengeId: 3, beatTitle: 'Polvo de Cinta', producerName: 'Beto Sampler', bpm: 85, audioUrl: 'https://soundcloud.com/betosampler/polvo-de-cinta', votedByMe: false },
 ]
 
 // Cada total es una suma de premios de podio (500, 300 o 150 puntos).
