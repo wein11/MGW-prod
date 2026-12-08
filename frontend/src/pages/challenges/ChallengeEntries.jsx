@@ -89,8 +89,9 @@ function ChallengeEntries({ challenge }) {
                   </div>
                   <div className="topline-actions">
                     <span className="beat-meta">{submission.bpm} BPM</span>
-                    {/* Los beats anotados a mano traen su link; los del
-                        catálogo se escuchan desde el detalle del beat. */}
+                    {/* Toda entrega trae su link al audio: no se puede
+                        puntuar de 1 a 10 algo que no se escuchó. Se abre en
+                        otra pestaña porque es un sitio externo. */}
                     {submission.audioUrl && (
                       <a href={submission.audioUrl} target="_blank" rel="noopener noreferrer">
                         Escuchar<span className="visually-hidden"> {submission.beatTitle} (se abre en otra pestaña)</span>

@@ -134,6 +134,9 @@ function JoinChallengeForm({ challenge }) {
           beatTitle: chosen.title,
           producerName: user.name,
           bpm: chosen.bpm,
+          // El link viaja con la entrega: el jurado la escucha desde el
+          // desafío, sin tener que ir a buscar el beat al catálogo.
+          audioUrl: chosen.audioUrl,
           votedByMe: false,
         }
       : {
