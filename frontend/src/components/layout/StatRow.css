@@ -1,7 +1,10 @@
+/* La separación entre datos tiene que ser mayor que el blanco que dejan las
+   propias letras del valor, o los tres pares se leen como una sola tira.
+   Se agrupa con espacio, no con líneas divisorias. */
 .stat-row {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4) var(--space-5);
+  gap: var(--space-4) var(--space-6);
   margin: var(--space-4) 0 0;
 }
 
@@ -15,6 +18,12 @@
   font-family: var(--font-display);
   font-size: clamp(2rem, 4vw, 3rem);
   line-height: 1;
+}
+
+/* Valores de texto (fechas, nombres, premios): más chicos que los números,
+   porque ocupan muchas más letras para decir lo mismo. */
+.stat-long dd {
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
 }
 
 .stat dt {
