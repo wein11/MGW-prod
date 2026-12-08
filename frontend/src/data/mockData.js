@@ -119,6 +119,13 @@ export const submissions = [
   { id: 1, challengeId: 1, beatTitle: 'Madrugada Fría', producerName: 'Kira Beats', bpm: 150, votedByMe: false },
   { id: 2, challengeId: 1, beatTitle: 'Calle Oscura', producerName: 'Tomi Loop', bpm: 142, votedByMe: true },
   { id: 3, challengeId: 1, beatTitle: 'Noche en Palermo', producerName: 'DJ Nova', bpm: 140, votedByMe: false },
+  // Entregas del desafío 3, que ya cerró. Tienen que existir: el podio
+  // premia a tres productores, y un podio sin entregas no se sostiene.
+  // Son cuatro y el podio son tres, que es lo normal: no todos entran.
+  { id: 4, challengeId: 3, beatTitle: 'Vinilo Rayado', producerName: 'DJ Nova', bpm: 90, votedByMe: false },
+  { id: 5, challengeId: 3, beatTitle: 'Esquina y Bandoneón', producerName: 'Kira Beats', bpm: 88, votedByMe: false },
+  { id: 6, challengeId: 3, beatTitle: 'Río de Plata', producerName: 'Tomi Loop', bpm: 90, votedByMe: false },
+  { id: 7, challengeId: 3, beatTitle: 'Polvo de Cinta', producerName: 'Beto Sampler', bpm: 85, votedByMe: false },
 ]
 
 // Cada total es una suma de premios de podio (500, 300 o 150 puntos).
