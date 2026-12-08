@@ -12,94 +12,254 @@
 //   3. useApp(): hook propio que hace useContext(AppContext). Cualquier
 //      componente escribe `const { user, beats } = useApp()` y listo.
 // QUÉ GUARDA:
-//   - user: la sesión simulada ({ name, role, plan } o null si no hay sesión).
-//   - accounts: las cuentas que pueden entrar (las de demo + las registradas).
-//   - beats, comments, toplines, submissions: los datos de demo, que arrancan
-//     con lo de mockData.js y cambian cuando el usuario publica, borra, etc.
-// POR QUÉ ACÁ Y NO EN CADA PÁGINA: si aceptás un topline en el detalle del
-//   beat, el cambio tiene que verse también en Colaboraciones. Si cada página
-//   tuviera su propio useState, cada una tendría una copia distinta.
-// SIN BACKEND: todo vive en memoria (useState). Al apretar F5 se pierde todo
-//   y vuelve a los datos de demo; también se cierra la sesión.
+//   - user + token: la sesión. login() y register() llaman al back; el token
+//     que devuelve el login se manda después en los requests que lo necesitan
+//     (publicar, comentar). Se copia a localStorage, así al apretar F5 se
+//     sigue logueado (hasta que el token vence a las 24 h o se toca "Salir").
+//   - beats, comments, challenges, ranking: vienen del BACKEND (MySQL) con
+//     fetch, a través de las funciones de data/api.js.
+//   - toplines, submissions: siguen simulados con mockData.js (no se conectaron
+//     en esta entrega).
+// CÓMO SE CARGAN LOS DATOS (useEffect + fetch):
+//   useEffect(() => { ... }, []) ejecuta el código UNA vez, cuando la app se
+//   monta (el [] vacío = "sin dependencias, no se vuelve a ejecutar").
+//   OJO en desarrollo: main.jsx usa <StrictMode>, que monta los componentes dos
+//   veces a propósito para detectar errores. Por eso en la pestaña Network se
+//   ven los requests duplicados con `npm run dev`; en el build final va una vez. Ahí se
+//   piden los datos al back; cuando llegan, se guardan con setBeats(...), etc.,
+//   y React re-dibuja las pantallas que los usan.
+//   Mientras tanto `loading` es true (las pantallas muestran "Cargando…"), y si
+//   el back no responde, `loadError` tiene un mensaje para mostrar.
+// POR QUÉ ACÁ Y NO EN CADA PÁGINA: si se publica un beat, el cambio tiene que
+//   verse en el listado, en Inicio y en la barra "En vivo". Con un solo lugar
+//   que guarda los datos, todos ven lo mismo.
 // PREGUNTA PROBABLE: "¿Qué pasa cuando llamo a setBeats?"
 //   → React guarda el nuevo array y vuelve a dibujar todos los componentes que
 //     usan beats (por eso el listado se actualiza solo).
 // PREGUNTA PROBABLE: "¿Por qué setX(nuevoArray) y no beats.push(...)?"
 //   → Porque en React el estado no se modifica directo: hay que darle un valor
 //     NUEVO al setter. Si mutás el array, React no se entera y no re-dibuja.
+// PREGUNTA PROBABLE: "¿Por qué el ranking hace un request por productor?"
+//   → GET /api/ranking devuelve solo { producerId, totalPoints }. Para mostrar
+//     el nombre, se pide GET /api/users/{id} de cada uno (son pocos). No se
+//     cambió el back del módulo de desafíos para no tocar código de otro
+//     integrante.
 // ============================================================================
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
+import { apiRequest, toBackRole, toBeat, toChallenge, toComment, toFrontRole } from '../data/api'
 import * as mock from '../data/mockData'
 
-// Estado compartido de toda la app: la sesión simulada y los datos de demo.
-// Vive arriba de las rutas para que un cambio hecho en una pantalla (por
-// ejemplo, aceptar un topline en el detalle del beat) se vea también en otra
-// (Colaboraciones) sin pasar props por cada página. No hay backend: todo vive
-// en memoria, así que al recargar la página (F5) vuelve a los datos de demo.
+// Estado compartido de toda la app: la sesión y los datos. Vive arriba de las
+// rutas para que un cambio hecho en una pantalla se vea también en las otras
+// sin pasar props por cada página. Beats, comentarios, desafíos y ranking salen
+// del backend; toplines y entregas siguen simulados en memoria.
 const AppContext = createContext(null)
+
+// Clave con la que se guarda la sesión en localStorage.
+const SESSION_KEY = 'mgw-session'
+
+// Lee la sesión guardada en localStorage al abrir la app (o al apretar F5).
+// localStorage es una memoria del navegador que NO se borra al recargar la
+// página (useState sí). Guarda solo texto, por eso se usa JSON.parse.
+// Devuelve null si no hay sesión, si venció (el back la da por vencida a las
+// 24 h: no tiene sentido arrancar logueado con un token que ya no sirve) o si
+// el navegador no deja leer localStorage (por eso el try/catch).
+function loadStoredSession() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(SESSION_KEY))
+    if (!stored || new Date(stored.expiresAt) <= new Date()) return null
+    return stored
+  } catch {
+    return null
+  }
+}
 
 // { children } = todo lo que va entre <AppProvider> y </AppProvider> (la app).
 export function AppProvider({ children }) {
-  // user: { name, role: 'ARTIST' | 'LABEL', plan: 'FREE' | 'PREMIUM' } o null si no hay sesión.
-  const [user, setUser] = useState(null)
-  // Cuentas de esta visita: las de demo más las creadas en Registro. Cada una
-  // guarda su plan, así un usuario que pasó a Premium sigue Premium si sale y
-  // vuelve a entrar. Como todo lo demás, un F5 las vuelve a las de demo.
-  // .map(u => ({ ...u, plan: 'FREE' })) copia cada usuario y le agrega plan.
-  const [accounts, setAccounts] = useState(mock.users.map(u => ({ ...u, plan: 'FREE' })))
-  // Los datos de la demo arrancan con lo que hay en mockData.js.
-  const [beats, setBeats] = useState(mock.beats)
-  const [comments, setComments] = useState(mock.comments)
+  // user: { id, name, role: 'ARTIST' | 'LABEL' | 'ADMIN', plan: 'FREE' | 'PREMIUM' }
+  // o null si no hay sesión.
+  // useState(() => ...): la función corre UNA sola vez, al montar. Así la
+  // sesión arranca con lo que haya en localStorage (sobrevive al F5).
+  const [user, setUser] = useState(() => loadStoredSession()?.user ?? null)
+  // token: el string que devuelve POST /api/auth/login. Se manda en cada
+  // request que necesita sesión (header Authorization: Bearer <token>).
+  const [token, setToken] = useState(() => loadStoredSession()?.token ?? null)
+  // Cuándo vence el token (lo manda el back en el login). Se guarda para no
+  // recuperar una sesión vencida al recargar.
+  const [expiresAt, setExpiresAt] = useState(() => loadStoredSession()?.expiresAt ?? null)
+  // Premium sigue SIMULADO: se guardan los ids de usuarios que "pagaron" en
+  // esta visita, así si salen y vuelven a entrar siguen siendo Premium.
+  const [premiumIds, setPremiumIds] = useState([])
+  // Datos que vienen del backend: arrancan vacíos y se llenan en el useEffect.
+  const [beats, setBeats] = useState([])
+  const [comments, setComments] = useState([])
+  const [challenges, setChallenges] = useState([])
+  const [ranking, setRanking] = useState([])
+  // true mientras se espera la primera respuesta del back.
+  const [loading, setLoading] = useState(true)
+  // Mensaje para mostrar si el back no respondió ('' = sin error).
+  const [loadError, setLoadError] = useState('')
+  // Datos que siguen simulados (no se conectaron en esta entrega).
   const [toplines, setToplines] = useState(mock.toplines)
   const [submissions, setSubmissions] = useState(mock.submissions)
 
-  // Busca una cuenta por email. trim() saca espacios y toLowerCase() pasa a
-  // minúsculas, así " Artista@MGW.com " encuentra a "artista@mgw.com".
-  function findAccount(email) {
-    return accounts.find(a => a.email === email.trim().toLowerCase())
+  // Pide los comentarios de UN beat y reemplaza solo los de ese beat en el
+  // estado (los de los otros beats quedan como estaban). Se usa al cargar la
+  // app y después de comentar.
+  async function loadComments(beatId) {
+    const result = await apiRequest(`/api/beats/${beatId}/comments`)
+    if (!result.ok) return
+    const fresh = result.data.map(comment => toComment(comment, beatId))
+    setComments(current => [...current.filter(c => c.beatId !== beatId), ...fresh])
   }
 
-  // Devuelve true si el email y la contraseña coinciden con una cuenta.
-  // En la sesión solo va nombre, rol y plan: nunca el email ni la contraseña.
-  // LoginPage usa el true/false para mostrar el error o entrar.
-  function login(email, password) {
-    const found = findAccount(email)
-    if (!found || found.password !== password) return false
-    setUser({ name: found.name, role: found.role, plan: found.plan })
+  // Pide todos los beats al back. Se ordenan del más nuevo al más viejo porque
+  // las pantallas muestran primero lo último publicado. Se ordena por id (lo
+  // genera MySQL en orden creciente) y no por fecha, porque la fecha no tiene
+  // hora y dos beats del mismo día quedarían en cualquier orden. Después trae los
+  // comentarios de cada beat, porque el listado muestra cuántos tiene cada uno.
+  // Devuelve true/false para que quien la llama sepa si salió bien.
+  async function reloadBeats() {
+    const result = await apiRequest('/api/beats')
+    if (!result.ok) return false
+    // b.id - a.id: número negativo = a va antes. Id más grande = más nuevo = primero.
+    const list = result.data.map(toBeat).sort((a, b) => b.id - a.id)
+    setBeats(list)
+    // Promise.all espera a que terminen todos los pedidos de comentarios.
+    await Promise.all(list.map(beat => loadComments(beat.id)))
     return true
   }
 
-  // Alta simulada: con los datos ya validados, crea la cuenta e inicia la
-  // sesión. Devuelve false si el email ya tiene una cuenta.
-  function register({ name, email, password, role }) {
-    if (findAccount(email)) return false
-    const account = { name: name.trim(), email: email.trim().toLowerCase(), password, role, plan: 'FREE' }
-    // [...accounts, account] = array nuevo con todas las cuentas + la nueva.
-    setAccounts([...accounts, account])
-    setUser({ name: account.name, role, plan: 'FREE' })
-    return true
+  // Ranking: el back da { producerId, totalPoints } ya ordenado de mayor a
+  // menor. Se busca el nombre de cada productor con GET /api/users/{id}.
+  async function loadRanking() {
+    const result = await apiRequest('/api/ranking')
+    if (!result.ok) return
+    const entries = await Promise.all(result.data.map(async (entry, index) => {
+      const userResult = await apiRequest(`/api/users/${entry.producerId}`)
+      return {
+        position: index + 1,
+        name: userResult.ok ? userResult.data.displayName : `Productor ${entry.producerId}`,
+        points: entry.totalPoints,
+      }
+    }))
+    setRanking(entries)
   }
 
-  // Se llama al terminar el pago simulado de Premium. Cambia el plan en dos
-  // lugares: en la cuenta (para que dure si sale y vuelve a entrar) y en la
-  // sesión actual (para que se vea ya).
+  // Pide la lista de desafíos. Se usa al abrir la app y después de que una
+  // discográfica crea uno nuevo (CreateChallengeForm).
+  async function reloadChallenges() {
+    const result = await apiRequest('/api/challenges')
+    if (result.ok) setChallenges(result.data.map(toChallenge))
+  }
+
+  // Copia la sesión a localStorage cada vez que cambia (login, Premium,
+  // logout). [user, token, expiresAt] = "volvé a ejecutar esto cuando cambie
+  // alguno de estos tres". Sin sesión (logout) se borra la copia.
+  // Se guarda id, nombre, rol, plan, token y vencimiento: nunca la contraseña.
+  useEffect(() => {
+    try {
+      if (user && token) {
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ user, token, expiresAt }))
+      } else {
+        localStorage.removeItem(SESSION_KEY)
+      }
+    } catch {
+      // Navegador sin localStorage (por ejemplo, modo privado estricto): la
+      // sesión sigue funcionando, solo que no sobrevive al F5.
+    }
+  }, [user, token, expiresAt])
+
+  // Se ejecuta una sola vez al abrir la app ([] = sin dependencias).
+  // La función async va adentro porque useEffect no puede recibir una función
+  // async directamente (tiene que devolver nada o una función de limpieza).
+  useEffect(() => {
+    async function loadAll() {
+      const beatsOk = await reloadBeats()
+      if (!beatsOk) {
+        setLoadError('No se pudo conectar con el servidor. Revisá que el backend esté corriendo en el puerto 8080.')
+      }
+      await Promise.all([reloadChallenges(), loadRanking()])
+      setLoading(false)
+    }
+    loadAll()
+  }, [])
+
+  // Login real: POST /api/auth/login con email y contraseña. El back compara el
+  // hash de la contraseña y, si coincide, crea una sesión y devuelve
+  // { token, user, expiresAt }. Guardamos el token y los datos del usuario.
+  // Devuelve 'ok', 'invalid' (401: email o contraseña incorrectos) o 'error'
+  // (el back no respondió u otro problema), para que LoginPage muestre el
+  // mensaje que corresponde a cada caso.
+  // En la sesión del front va id, nombre, rol y plan: nunca la contraseña.
+  async function login(email, password) {
+    const result = await apiRequest('/api/auth/login', {
+      method: 'POST',
+      body: { email: email.trim().toLowerCase(), password },
+    })
+    if (result.status === 401) return 'invalid'
+    if (!result.ok) return 'error'
+    const backUser = result.data.user
+    setToken(result.data.token)
+    setExpiresAt(result.data.expiresAt)
+    setUser({
+      id: backUser.id,
+      name: backUser.displayName,
+      role: toFrontRole(backUser.role),
+      plan: premiumIds.includes(backUser.id) ? 'PREMIUM' : 'FREE',
+    })
+    return 'ok'
+  }
+
+  // Registro real: POST /api/auth/register. Los nombres de los campos son los
+  // de la entidad User del back (displayName, no name) y el rol se traduce
+  // (LABEL → DISCOGRAFICA). Si sale bien (201), inicia sesión con login().
+  // Devuelve 'ok', 'exists' (409: email repetido) o 'error' (cualquier otro caso).
+  async function register({ name, email, password, role, city }) {
+    const result = await apiRequest('/api/auth/register', {
+      method: 'POST',
+      body: {
+        displayName: name.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+        role: toBackRole(role),
+        city: city?.trim() || null,
+      },
+    })
+    if (result.status === 409) return 'exists'
+    if (!result.ok) return 'error'
+    // La cuenta ya quedó creada: si el login de después falla, igual se
+    // devuelve 'error' y RegisterPage muestra el mensaje general.
+    const loggedIn = await login(email, password)
+    return loggedIn === 'ok' ? 'ok' : 'error'
+  }
+
+  // Se llama al terminar el pago simulado de Premium (no pasa por el back).
+  // Cambia el plan en la sesión actual y recuerda el id para la próxima vez.
   function upgradeToPremium() {
-    setAccounts(accounts.map(a => (a.name === user.name ? { ...a, plan: 'PREMIUM' } : a)))
+    setPremiumIds([...premiumIds, user.id])
     setUser({ ...user, plan: 'PREMIUM' })
   }
 
-  // Cerrar sesión = volver user a null. Las páginas que miran `user` se
-  // re-dibujan solas (por ejemplo, el Header vuelve a mostrar "Entrar").
+  // Cerrar sesión = olvidar el usuario y el token. Las páginas que miran
+  // `user` se re-dibujan solas (por ejemplo, el Header vuelve a mostrar "Entrar").
+  // El useEffect de arriba ve user = null y borra la copia de localStorage.
   function logout() {
     setUser(null)
+    setToken(null)
+    setExpiresAt(null)
   }
 
-  // Todo lo que se publica en el Context. Lo que no está acá (accounts,
-  // findAccount) queda privado: solo se usa adentro de este archivo.
+  // Todo lo que se publica en el Context. Lo que no está acá (premiumIds,
+  // loadRanking) queda privado: solo se usa adentro de este archivo.
   const value = {
-    user, login, register, upgradeToPremium, logout,
-    beats, setBeats,
-    comments, setComments,
+    user, token, login, register, upgradeToPremium, logout,
+    // setBeats/setComments siguen publicados para ManageBeat (editar/borrar),
+    // que sigue simulado: cambia la pantalla pero no la base.
+    beats, setBeats, reloadBeats,
+    comments, setComments, loadComments,
+    challenges, reloadChallenges, ranking,
+    loading, loadError,
     toplines, setToplines,
     submissions, setSubmissions,
   }

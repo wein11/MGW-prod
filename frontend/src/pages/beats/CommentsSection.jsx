@@ -7,9 +7,11 @@
 // QUIÉN COMENTA: cualquiera con sesión (artista o discográfica). Sin sesión
 //   se muestra un link para entrar.
 // VALIDACIÓN: obligatorio y máximo 500 caracteres (MAX_LENGTH).
-// AL ENVIAR: crea el comentario con nextId y la fecha de hoy, lo agrega al
-//   Context con setComments y muestra "Tu comentario se publicó". El contador
-//   de comentarios del listado se actualiza solo (sale del mismo Context).
+// AL ENVIAR (conectado al backend): POST /api/beats/{beatId}/comments con el
+//   token de la sesión y solo el texto (el autor y la fecha los pone el back).
+//   Si responde 201, loadComments(beatId) vuelve a pedir los comentarios de
+//   este beat y se muestra "Tu comentario se publicó". El contador del listado
+//   se actualiza solo (sale del mismo Context). 401 = la sesión venció.
 // ============================================================================
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -17,21 +19,22 @@ import Alert from '../../components/ui/Alert'
 import Button from '../../components/ui/Button'
 import FormField from '../../components/ui/FormField'
 import { useApp } from '../../context/AppContext'
-import { fakeRequest } from '../../data/fakeRequest'
-import { formatDate, plural, todayIso } from '../../utils/format'
+import { apiRequest } from '../../data/api'
+import { formatDate, plural } from '../../utils/format'
 import { focusFirstError, hasErrors } from '../../utils/form'
-import { nextId } from '../../utils/ids'
 
 const MAX_LENGTH = 500
 
 // Comentarios de un beat: la lista y el formulario para sumar uno.
 // Comenta cualquier usuario con sesión (artista o discográfica).
 function CommentsSection({ beatId }) {
-  const { user, comments, setComments } = useApp()
+  const { user, token, comments, loadComments } = useApp()
   const [text, setText] = useState('')
   const [errors, setErrors] = useState({})
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
+  // Mensaje si el back rechazó el comentario ('' = sin error).
+  const [sendError, setSendError] = useState('')
 
   const beatComments = comments.filter(comment => comment.beatId === beatId)
 
@@ -39,6 +42,7 @@ function CommentsSection({ beatId }) {
     event.preventDefault()
     if (sending) return
     setSent(false)
+    setSendError('')
     const length = text.trim().length
     const found = {}
     if (length === 0) {
@@ -52,16 +56,21 @@ function CommentsSection({ beatId }) {
       return
     }
     setSending(true)
-    await fakeRequest(600)
-    const newComment = {
-      id: nextId(comments),
-      beatId,
-      authorName: user.name,
-      text: text.trim(),
-      createdAt: todayIso(),
+    const result = await apiRequest(`/api/beats/${beatId}/comments`, {
+      method: 'POST',
+      token,
+      body: { text: text.trim() },
+    })
+    if (!result.ok) {
+      setSending(false)
+      setSendError(result.status === 401
+        ? 'Tu sesión venció. Volvé a entrar para comentar.'
+        : 'No se pudo publicar el comentario. Probá de nuevo.')
+      return
     }
-    // Va al final porque la lista está en orden cronológico.
-    setComments(current => [...current, newComment])
+    // Se vuelven a pedir los comentarios de este beat para mostrar el nuevo
+    // tal como quedó guardado en la base.
+    await loadComments(beatId)
     setSending(false)
     setSent(true)
     setText('')
@@ -108,6 +117,7 @@ function CommentsSection({ beatId }) {
               {sending ? 'Enviando…' : 'Comentar'}
             </Button>
             {sent && <Alert kind="success">Tu comentario se publicó.</Alert>}
+            {sendError && <Alert kind="error">{sendError}</Alert>}
           </form>
         ) : (
           <p>

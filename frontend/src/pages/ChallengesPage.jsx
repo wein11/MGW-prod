@@ -14,10 +14,15 @@
 //   - votesSent (useState): cuántos votos mandó, para el mensaje de éxito.
 // REGLAS (canVote): no podés votar tu propia entrega ni votar dos veces, y
 //   solo se vota si el desafío está en votación (VOTING).
+// CREAR DESAFÍO: CreateChallengeForm (hijo) se ve solo con cuenta de
+//   discográfica y crea el desafío en el backend (POST /api/challenges).
 // VoteForm es un componente hijo; esta página le pasa las opciones y la
 //   función onVote. El mensaje de "voto registrado" lo muestra ESTA página
 //   (ver el comentario de VoteForm para el porqué).
 // PESOS DEL JURADO: JuryBand explica 30/30/40 y PRIZE_POINTS los puntos del podio.
+// DATOS: la lista de desafíos viene del backend (GET /api/challenges) a través de
+//   AppContext; el estado (abierto/cerrado) se calcula con el deadline en api.js.
+//   Las entregas y los votos siguen SIMULADOS (mockData), no se guardan en la base.
 // ============================================================================
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -28,8 +33,9 @@ import Button from '../components/ui/Button'
 import EmptyState from '../components/ui/EmptyState'
 import StatusBadge from '../components/ui/StatusBadge'
 import { useApp } from '../context/AppContext'
-import { JURY_WEIGHTS, PRIZE_POINTS, challenges } from '../data/mockData'
+import { JURY_WEIGHTS, PRIZE_POINTS } from '../data/mockData'
 import { formatDate, plural } from '../utils/format'
+import CreateChallengeForm from './challenges/CreateChallengeForm'
 import Podium from './challenges/Podium'
 import VoteForm from './challenges/VoteForm'
 import './challenges/Challenges.css'
@@ -61,7 +67,7 @@ function pickFeatured(list) {
 // Desafíos (wireframe 5): el destacado arriba, la lista de los tres, las
 // entregas del destacado con su voto, y el podio del que ya cerró.
 function ChallengesPage() {
-  const { user, submissions, setSubmissions } = useApp()
+  const { user, challenges, submissions, setSubmissions, loading, loadError } = useApp()
   // Cuántos votos se enviaron en esta visita. Sirve de dos cosas: saber si hay
   // que mostrar la confirmación, y como key del Alert, para que al votar dos
   // veces seguidas el mensaje se vuelva a montar y el lector de pantalla lo
@@ -119,10 +125,11 @@ function ChallengesPage() {
     return (
       <>
         <PageHeader title="Desafíos" description="Competí con tu beat y sumá puntos." />
+        <CreateChallengeForm />
         <section className="section">
           <div className="container">
-            <EmptyState title="No hay desafíos abiertos">
-              <p>Cuando se publique uno nuevo lo vas a ver acá.</p>
+            <EmptyState title={loading ? 'Cargando…' : loadError ? 'Sin conexión' : 'No hay desafíos abiertos'}>
+              <p>{loadError || 'Cuando se publique uno nuevo lo vas a ver acá.'}</p>
             </EmptyState>
           </div>
         </section>
@@ -159,6 +166,9 @@ function ChallengesPage() {
         Al cerrar se reparten {PRIZE_POINTS.join(', ')} puntos. Ganar un desafío verifica tu
         perfil.
       </JuryBand>
+
+      {/* Solo se ve con una cuenta de discográfica (el componente decide). */}
+      <CreateChallengeForm />
 
       <section className="section" aria-labelledby="challenges-title">
         <div className="container">

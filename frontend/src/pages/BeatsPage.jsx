@@ -17,6 +17,9 @@
 // ACCESIBILIDAD: el contador "8 beats" tiene aria-live, así el lector anuncia
 //   cuántos quedaron cuando cambia un filtro.
 // Cada fila tiene un link "Ver detalle" a /beats/:id.
+// DATOS: los beats vienen del backend (GET /api/beats) a través de AppContext.
+//   Mientras llegan se muestra "Cargando beats…"; si el back no responde, un
+//   Alert con el error (renderizado condicional encadenado con ? :).
 // ============================================================================
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
@@ -43,7 +46,7 @@ const GENRE_OPTIONS = [
 // lista aparte: en cada render se calcula "visibles" a partir de los beats
 // del contexto, así un beat recién publicado aparece sin pasos extra.
 function BeatsPage() {
-  const { beats, comments } = useApp()
+  const { beats, comments, loading, loadError } = useApp()
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   // Si venimos de borrar un beat, el detalle manda su título en el state de
   // la navegación para mostrar la confirmación acá.
@@ -134,7 +137,13 @@ function BeatsPage() {
             </Button>
           </form>
 
-          {visibleBeats.length === 0 ? (
+          {/* Tres casos antes de la lista: cargando, error de conexión, o
+              filtros que no dejan nada. */}
+          {loading ? (
+            <Alert kind="info">Cargando beats…</Alert>
+          ) : loadError ? (
+            <Alert kind="error">{loadError}</Alert>
+          ) : visibleBeats.length === 0 ? (
             <EmptyState title="No hay beats con esos filtros">
               <p>Probá con otro género, otro BPM o tocá &quot;Limpiar&quot;.</p>
             </EmptyState>

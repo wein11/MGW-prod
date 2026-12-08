@@ -1,5 +1,7 @@
 package com.mgwprod.catalog.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.mgwprod.users.model.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -38,6 +40,15 @@ public class BeatComment {
     // Lo setea el service a partir del userId autenticado.
     @Column(name = "author_id", nullable = false)
     private Long authorId;
+
+    // Relación de SOLO LECTURA hacia quien escribió el comentario, para que el JSON
+    // traiga author.displayName y el front muestre el nombre en vez de un número.
+    // Mismo criterio que Beat.producer: la columna author_id la escribe authorId;
+    // este objeto solo se lee (insertable/updatable = false) y se oculta el email.
+    @ManyToOne
+    @JoinColumn(name = "author_id", insertable = false, updatable = false)
+    @JsonIgnoreProperties({"email"})
+    private User author;
 
     @Column(nullable = false, length = 1000)
     private String text;

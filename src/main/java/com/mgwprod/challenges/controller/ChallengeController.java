@@ -29,9 +29,9 @@ public class ChallengeController {
         this.challengeService = challengeService;
     }
 
-    // Además de validar los campos propios del challenge, hay que validar que el
-    // guestArtistId realmente exista (404) y sea un artista (403) — por eso acá hay
-    // más pasos que en un create común.
+    // Además de validar los campos propios del challenge, si viene un guestArtistId
+    // hay que validar que realmente exista (404) y sea un artista (403) — por eso acá
+    // hay más pasos que en un create común.
     @PostMapping
     public ResponseEntity<Challenge> createChallenge(@RequestAttribute(name = "userId", required = false) Long userId,
                                                       @RequestBody Challenge challenge) {
@@ -50,17 +50,18 @@ public class ChallengeController {
         if (challenge.getDeadline() == null) {
             return ResponseEntity.badRequest().body(null);
         }
-        if (challenge.getGuestArtistId() == null) {
-            return ResponseEntity.badRequest().body(null);
-        }
         if (!challengeService.canCreateChallenge(userId)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(null);
         }
-        if (!challengeService.userExists(challenge.getGuestArtistId())) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(null);
-        }
-        if (!challengeService.isArtist(challenge.getGuestArtistId())) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(null);
+        // El artista invitado es OPCIONAL: quien crea el desafío decide si suma uno.
+        // Solo si vino un guestArtistId se valida que exista y que sea artista.
+        if (challenge.getGuestArtistId() != null) {
+            if (!challengeService.userExists(challenge.getGuestArtistId())) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(null);
+            }
+            if (!challengeService.isArtist(challenge.getGuestArtistId())) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(null);
+            }
         }
         Challenge created = challengeService.create(userId, challenge);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);

@@ -80,14 +80,22 @@ export function isValidCardNumber(value) {
   return sum % 10 === 0
 }
 
-// Vencimiento MM/AA: la tarjeta sirve hasta el último día de ese mes.
+// Cuántos años hacia adelante puede vencer una tarjeta. Las reales vencen a
+// 3-5 años de emitidas; 20 es el tope que usan la mayoría de los formularios
+// de pago. Sin tope, alguien podría poner que vence en 2150.
+export const MAX_CARD_YEARS = 20
+
+// Vencimiento "AAAA-MM" (el formato que devuelve <input type="month">): la
+// tarjeta sirve hasta el último día de ese mes. Es válida si no venció y si
+// no pasa de MAX_CARD_YEARS años desde hoy.
 // `today` tiene valor por defecto para poder probar con otra fecha.
 export function isValidExpiry(value, today = new Date()) {
-  const match = /^(\d{2})\/(\d{2})$/.exec(String(value ?? '').trim())
+  const match = /^(\d{4})-(\d{2})$/.exec(String(value ?? '').trim())
   if (!match) return false
-  const month = Number(match[1])
-  const year = 2000 + Number(match[2]) // "30" → 2030
+  const year = Number(match[1])
+  const month = Number(match[2])
   if (month < 1 || month > 12) return false
+  if (year > today.getFullYear() + MAX_CARD_YEARS) return false
   // El día 0 del mes siguiente es el último día del mes indicado.
   // (new Date usa meses de 0 a 11, por eso `month` ya es "el mes siguiente".)
   const lastDay = new Date(year, month, 0, 23, 59, 59)

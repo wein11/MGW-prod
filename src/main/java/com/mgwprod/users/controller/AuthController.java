@@ -4,23 +4,27 @@ import com.mgwprod.users.model.Role;
 import com.mgwprod.users.model.Session;
 import com.mgwprod.users.model.User;
 import com.mgwprod.users.service.AuthService;
+import com.mgwprod.users.service.PasswordResetService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-// Los dos únicos endpoints excluidos de SessionAuthInterceptor (ver WebConfig) — no
-// hace falta tener sesión para crear una o para loguearse.
+// Los únicos endpoints excluidos de SessionAuthInterceptor (ver WebConfig, /api/auth/**)
+// — no hace falta tener sesión para crear una, loguearse o recuperar la contraseña.
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
     private final AuthService authService;
+    private final PasswordResetService passwordResetService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, PasswordResetService passwordResetService) {
         this.authService = authService;
+        this.passwordResetService = passwordResetService;
     }
 
     // Cada chequeo de 400 acá es un `if` manual en vez de @Valid/@NotBlank en la entidad.
@@ -61,5 +65,35 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(null);
         }
         return ResponseEntity.ok(session);
+    }
+
+    // Paso 1 de "olvidé mi contraseña". El body es un User con solo el email (mismo
+    // truco que en /login: se reusa la entidad en vez de crear un DTO).
+    // Siempre devuelve 200 aunque el email no exista: si respondiera 404, cualquiera
+    // podría averiguar qué emails tienen cuenta.
+    @PostMapping("/forgot-password")
+    public ResponseEntity<Void> forgotPassword(@RequestBody User request) {
+        if (request.getEmail() == null || request.getEmail().isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+        passwordResetService.requestReset(request.getEmail());
+        return ResponseEntity.ok().build();
+    }
+
+    // Paso 2: el código viaja como parámetro (?code=123456) y el body es un User con
+    // email + password nueva. Misma regla de 8 caracteres que en el registro.
+    // Código incorrecto, vencido o ya usado -> 400.
+    @PostMapping("/reset-password")
+    public ResponseEntity<Void> resetPassword(@RequestParam String code, @RequestBody User request) {
+        if (request.getEmail() == null || request.getEmail().isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+        if (request.getPassword() == null || request.getPassword().length() < 8) {
+            return ResponseEntity.badRequest().build();
+        }
+        if (!passwordResetService.resetPassword(request.getEmail(), code, request.getPassword())) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok().build();
     }
 }

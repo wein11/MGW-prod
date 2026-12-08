@@ -79,6 +79,13 @@ class ChallengeServiceTest {
     }
 
     @Test
+    void isGuestArtistIsFalseWhenChallengeHasNoGuest() {
+        Challenge challenge = new Challenge();
+
+        assertThat(challengeService.isGuestArtist(challenge, 5L)).isFalse();
+    }
+
+    @Test
     void createSetsCreatedByAndSaves() {
         Challenge challenge = new Challenge();
         challenge.setGuestArtistId(2L);

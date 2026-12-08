@@ -1,11 +1,15 @@
 package com.mgwprod.catalog.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.mgwprod.users.model.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
@@ -48,6 +52,27 @@ public class Beat {
 
     @Column(name = "audio_url", nullable = false)
     private String audioUrl;
+
+    // Texto libre que el productor escribe al publicar ("trap oscuro con 808 largos...").
+    // Es opcional y puede ser largo, por eso TEXT en vez de VARCHAR(255).
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
+    // Relación de SOLO LECTURA hacia el usuario que publicó el beat. Existe para que el
+    // JSON traiga el nombre del productor (producer.displayName) y el front pueda
+    // mostrar "por DJ Nova" sin hacer un request extra por cada beat.
+    // insertable/updatable = false: la columna producer_id la sigue escribiendo el campo
+    // producerId de arriba (el service lo setea con el userId del token). Este objeto
+    // solo se LEE: Hibernate busca el usuario en la tabla users al traer el beat
+    // (con findById lo hace en el mismo SELECT con un JOIN; al listar varios beats
+    // puede hacer un SELECT extra por cada productor distinto, que con pocos
+    // productores no se nota).
+    // @JsonIgnoreProperties: el listado de beats es público, así que del usuario se
+    // oculta el email (la contraseña ya está oculta en la propia clase User).
+    @ManyToOne
+    @JoinColumn(name = "producer_id", insertable = false, updatable = false)
+    @JsonIgnoreProperties({"email"})
+    private User producer;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

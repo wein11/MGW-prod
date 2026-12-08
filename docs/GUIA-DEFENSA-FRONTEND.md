@@ -564,6 +564,8 @@ Siempre creamos una nueva con spread, `map` o `filter`.
 En memoria (estado de React en `AppContext`). Al recargar vuelven los datos de ejemplo y se
 cierra la sesión. La rúbrica no exige persistencia ("no se exige guardar datos de forma
 permanente"). En la demo: **no apretar F5** después de loguearse.
+> **Actualizado:** con el back conectado, los datos están en MySQL y la sesión se guarda en
+> `localStorage`: F5 ya no cierra la sesión. Ver `docs/CONEXION-FRONT-BACK.md`.
 
 **¿Cómo validan los formularios?**
 Del lado del cliente con funciones puras en `validation.js`. Ponemos `noValidate`
@@ -594,13 +596,9 @@ menú que se colapsa en celular, y la tabla de ranking scrollea sola. Lo probamo
 Porque usted autorizó el pivot: no somos un e-commerce. El beat es el producto (listado,
 detalle, edición, borrado) y la suscripción es lo que se compra (flujo simulado de 3 pasos).
 
-**¿Por qué no se conecta al backend?**
-La rúbrica dice que en esta instancia no es obligatorio y no se penaliza. El backend existe
-(Etapa 1) y la integración se evalúa después.
-
-**¿Cómo funciona el login si no hay backend?**
-`login` (en `AppContext`) compara con 3 usuarios de prueba en `mockData`. Si coincide, guarda
-`{ name, role, plan }`. Es simulado a propósito.
+> **Actualizado:** el front ya está conectado al backend (login, registro, beats, comentarios,
+> desafíos, ranking y recuperar contraseña). Las respuestas de "por qué no se conecta" y "cómo
+> funciona el login sin backend" quedaron viejas: usar `docs/CONEXION-FRONT-BACK.md`.
 
 **¿Qué pasa si escribo `/beats/999` o una URL inventada?**
 `/beats/999` muestra "Beat no encontrado" con un botón para volver. Una URL inventada cae en la
@@ -623,9 +621,9 @@ rutas en 3 tamaños de pantalla.
    Chrome (DevTools → Lighthouse) sobre `npm run build && npm run preview` y anotar el puntaje.
 3. **Los datos y la sesión no persisten** al recargar (en memoria). Es aceptado por la
    rúbrica; decirlo como decisión, no como olvido. En la demo, no apretar F5.
-4. **El rol LABEL (discográfica) no tiene pantalla propia de "crear desafío"**. En Registro se
-   dice que "crea desafíos", pero en el front solo puede explorar, comentar y votar. Si
-   pregunta: está en el backend (Etapa 1); en el front quedó fuera de alcance.
+   **Resuelto:** datos en MySQL y sesión en `localStorage` (sobrevive al F5).
+4. ~~El rol LABEL no tiene pantalla de "crear desafío"~~ **Resuelto (corrección del profe):**
+   la discográfica crea desafíos desde `/desafios` (ver `docs/CONEXION-FRONT-BACK.md`, sección 7).
 5. **Lo más difícil de explicar** (prepararlo bien): la `key` usada para reiniciar `VoteForm`
    y el `Alert`, y `setField(key)` que devuelve una función.
 
@@ -648,7 +646,8 @@ rutas en 3 tamaños de pantalla.
 7. **Desafíos** (1 min): votar sin puntaje → error; votar con 8 → "Tu voto se registró";
    podio.
 8. **Premium** (1,5 min): plan → pago con tarjeta mala → error de Luhn; vencimiento pasado →
-   error; `4111 1111 1111 1111`, `12/30`, `123`, aceptar privacidad → "Listo".
+   error (el calendario ya no deja elegir meses pasados); `4111 1111 1111 1111`, vencimiento
+   elegido en el calendario (ej. diciembre 2030), `123`, aceptar privacidad → "Listo".
 9. **Nosotros** (30 s): los 4 integrantes. **Teclado** (30 s): Tab desde arriba → aparece
    "Saltar al contenido".
 
