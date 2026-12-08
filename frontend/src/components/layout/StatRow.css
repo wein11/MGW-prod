@@ -2,10 +2,12 @@
    Estilos de la fila de números grandes. Flexbox con wrap. Con CSS se pone
    el número (dd) arriba de la etiqueta (dt) sin cambiar el orden del HTML.
 */
+/* La separación entre datos tiene que ser mayor que el blanco que dejan las
+   propias letras del valor, o los pares se leen como una sola tira. */
 .stat-row {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4) var(--space-5);
+  gap: var(--space-4) var(--space-6);
   margin: var(--space-4) 0 0;
 }
 
@@ -19,6 +21,12 @@
   font-family: var(--font-display);
   font-size: clamp(2rem, 4vw, 3rem);
   line-height: 1;
+}
+
+/* Valores de texto (fechas, nombres, premios): más chicos que los números,
+   porque ocupan muchas más letras para decir lo mismo. */
+.stat-long dd {
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
 }
 
 .stat dt {

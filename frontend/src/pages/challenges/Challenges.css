@@ -169,3 +169,27 @@
     height: 3rem;
   }
 }
+
+/* ---------- Participar: elegir entre beat del catálogo o uno nuevo ---------- */
+
+/* fieldset sin el borde y el padding que trae el navegador: agrupa los
+   radios para el lector de pantalla sin cambiar cómo se ven. */
+.join-mode {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.join-mode legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+
+.join-mode label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-right: var(--space-4);
+  cursor: pointer;
+}
