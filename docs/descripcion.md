@@ -111,6 +111,4 @@ Esta descripción refleja el pivot de alcance del 2026-09-01: el proyecto arranc
 "marketplace de beats" (catálogo + carrito + checkout simulado) porque la consigna original de
 la cátedra exigía una aplicación transaccional de e-commerce. Cuando el profesor confirmó que
 ese requisito ya no aplica, el grupo decidió volver a la idea de producto original en vez de
-mantener el recorte de e-commerce. El diseño técnico completo de este pivot —modelo de datos,
-endpoints, y qué código se borra/agrega— está en
-`docs/design/specs/2026-09-01-mgw-prod-pivot-design.md`.
+mantener el recorte de e-commerce.

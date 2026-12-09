@@ -1,12 +1,3 @@
-/* PARA ESTUDIAR: global.css
-   QUÉ ES: estilos que valen para toda la app: reset (box-sizing, márgenes),
-   tipografía base, .container (ancho máximo centrado), :focus-visible (el
-   recuadro que muestra dónde está el foco al usar teclado), .visually-hidden
-   (oculta texto en pantalla pero el lector lo lee) y utilidades comunes.
-   MEDIA QUERIES: ajustan tamaños en pantallas chicas (criterio 5).
-   prefers-reduced-motion: si la persona pidió menos animación en su sistema,
-   se sacan las transiciones (accesibilidad).
-*/
 /* Estilos globales: reset mínimo, tipografía base, foco visible y utilidades
    compartidas. Lo específico de cada componente vive en su propio .css. */
 *,
@@ -39,10 +30,7 @@ h3 {
   font-family: var(--font-display);
   line-height: 1.1;
   margin: 0 0 var(--space-3);
-  /* Un título de una sola palabra larga no tiene dónde cortar y se sale del
-     contenedor: a 375 px, "COLABORACIONES" mide 367 px dentro de una caja de
-     323 y hacía scrollear la página entera en horizontal. Con esto la palabra
-     se parte antes de desbordar. */
+  /* Corta palabras largas ("COLABORACIONES") para que no desborden en celulares. */
   overflow-wrap: break-word;
 }
 
@@ -136,9 +124,7 @@ button {
   color: var(--muted);
 }
 
-/* Listas de beats, comentarios y toplines: filas separadas por una línea.
-   Viven acá (y no en el CSS de una página) porque las usan Beats,
-   Colaboraciones, Desafíos y la Landing. */
+/* Filas de lista compartidas por Beats, Colaboraciones, Desafíos y la Landing. */
 .beat-list,
 .item-list {
   list-style: none;

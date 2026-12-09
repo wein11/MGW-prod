@@ -1,12 +1,4 @@
-/* PARA ESTUDIAR: Collaborations.css
-   Estilos de Colaboraciones: grupos por beat, filas de propuestas y la
-   edición en línea del link. Flexbox con wrap y una media query para que los
-   botones bajen debajo del texto en pantallas chicas.
-*/
-/* Estilos de Colaboraciones.
-
-   Reusa .item-list, .topline-row y .beat-meta de styles/global.css
-   (son primitivas de lista que comparten varias pantallas). */
+/* Colaboraciones. Las filas de lista compartidas viven en styles/global.css. */
 
 /* El filtro de estado es un solo campo: sin esto se estira a todo el ancho. */
 .collab-filter {

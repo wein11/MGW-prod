@@ -1,21 +1,4 @@
-// ============================================================================
-// PARA ESTUDIAR: PaymentStep.jsx (paso 2: datos de la tarjeta)
-// ----------------------------------------------------------------------------
-// QUÉ ES: el formulario de pago simulado (nombre, número, vencimiento, CVV y
-//   aceptar la política).
-// FORMATO MIENTRAS SE ESCRIBE: formatCardNumber agrupa de a 4 dígitos.
-//   setField(key, format) aplica el formato antes de guardar en el estado.
-// VENCIMIENTO: <input type="month"> (calendario de mes y año) con min = mes
-//   actual, así no se puede escribir texto libre ni elegir un mes vencido.
-// VALIDACIONES: Luhn (isValidCardNumber), vencimiento no vencido
-//   (isValidExpiry), CVV de 3 o 4 dígitos, privacidad aceptada.
-// AUTOCOMPLETE (cc-name, cc-number...): le dice al navegador qué dato es cada
-//   campo para ofrecer autocompletar la tarjeta guardada.
-// DATOS SENSIBLES: los datos viven SOLO en este componente. Al terminar se
-//   llama a onPaid(maskCard(numero)) → hacia afuera solo sale "•••• 1111".
-//   Al pasar al paso 3 este componente se desmonta y React borra su estado.
-// "Volver" (onBack) también descarta lo escrito.
-// ============================================================================
+// Paso 2 de Premium: datos de la tarjeta (pago simulado).
 import { useState } from 'react'
 import Alert from '../../components/ui/Alert'
 import Button from '../../components/ui/Button'
@@ -42,9 +25,7 @@ function formatCardNumber(value) {
   return value.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ')
 }
 
-// Mes actual en formato "AAAA-MM", el que usa <input type="month">.
-// Es el mínimo del calendario de vencimiento: una tarjeta que vence este mes
-// todavía sirve, una del mes pasado no.
+// Mes actual "AAAA-MM": mínimo del vencimiento (una tarjeta que vence este mes sirve).
 function currentMonth() {
   const today = new Date()
   return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
@@ -56,11 +37,8 @@ function lastAllowedMonth() {
   return `${new Date().getFullYear() + MAX_CARD_YEARS}-12`
 }
 
-// Paso 2: datos de la tarjeta. IMPORTANTE (datos sensibles): el número, el
-// vencimiento y el CVV viven solo en el estado de este componente. Nunca se
-// escriben en localStorage/sessionStorage ni en la consola, y al pasar al
-// paso 3 el componente se desmonta, así que React los descarta. Hacia afuera
-// solo sale el número enmascarado ("•••• 1111").
+// Los datos de la tarjeta viven solo en este estado: nunca en localStorage ni consola.
+// Hacia afuera sale solo el número enmascarado.
 function PaymentStep({ onBack, onPaid }) {
   const [form, setForm] = useState({ cardName: '', cardNumber: '', cardExpiry: '', cardCvv: '' })
   const [accepted, setAccepted] = useState(false)

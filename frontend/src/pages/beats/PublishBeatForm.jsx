@@ -1,25 +1,4 @@
-// ============================================================================
-// PARA ESTUDIAR: PublishBeatForm.jsx (formulario "Publicar beat")
-// ----------------------------------------------------------------------------
-// QUÉ ES: el formulario de arriba de la página Beats.
-// QUIÉN PUEDE PUBLICAR (returns tempranos):
-//   - Sin sesión → EmptyState con botón Entrar.
-//   - Discográfica → se explica que solo publican los artistas.
-//   - Artista → se muestra el formulario.
-// VALIDACIONES: título obligatorio, link https (isValidHttpsUrl), BPM entre 40
-//   y 220 (isValidBpm) y tonalidad obligatoria.
-// AL PUBLICAR (conectado al backend):
-//   1. POST /api/beats con el token de la sesión y los datos del form.
-//      No se manda id, fecha ni dueño: los pone el back (id lo genera MySQL,
-//      la fecha @PrePersist y el dueño sale del token).
-//   2. Si responde 201 (creado): reloadBeats() vuelve a pedir la lista, así el
-//      beat nuevo aparece con los datos reales de la base. Se limpia el form y
-//      se muestra "Tu beat ya está publicado".
-//   3. Si responde 403: el back no lo deja (no es artista o llegó al límite de
-//      producciones del plan Free). 401: la sesión venció. Otro: error general.
-//   Por eso se puede apretar F5 y el beat sigue ahí: quedó guardado en MySQL.
-// BPM_ERROR se exporta porque ManageBeat (editar) usa el mismo mensaje.
-// ============================================================================
+// Formulario "Publicar beat".
 import { useState } from 'react'
 import Alert from '../../components/ui/Alert'
 import Button from '../../components/ui/Button'
@@ -38,10 +17,7 @@ const EMPTY_BEAT = { title: '', genre: GENRES[0], audioUrl: '', bpm: '', key: ''
 // Mensaje exacto del wireframe: lo pide la consigna del equipo.
 export const BPM_ERROR = 'El BPM tiene que estar entre 40 y 220. Revisalo y volvé a intentar.'
 
-// Formulario "Publicar beat". Solo un ARTIST puede publicar: a un visitante
-// se le pide entrar y a una discográfica se le explica por qué no puede.
-// Las claves de "errors" son iguales a los id de los campos, así
-// focusFirstError lleva el foco al primer campo con problema.
+// Solo un ARTIST publica. Las claves de "errors" son los id de los campos (focusFirstError).
 function PublishBeatForm() {
   const { user, token, reloadBeats } = useApp()
   const [form, setForm] = useState(EMPTY_BEAT)

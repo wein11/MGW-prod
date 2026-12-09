@@ -1,20 +1,3 @@
-// ============================================================================
-// PARA ESTUDIAR: ChallengeDetailPage.jsx (ruta "/desafios/:id")
-// ----------------------------------------------------------------------------
-// QUÉ ES: el detalle de UN desafío. Se entra desde cualquier fila de la lista
-//   de /desafios, con o sin sesión (mirar no exige estar logueado).
-// useParams(): lee el ":id" de la URL. Devuelve TEXTO, por eso Number(id)
-//   antes de compararlo con challenge.id (que es número).
-// QUÉ SE PUEDE HACER según el estado:
-//   - abierto: anotarse (JoinChallengeForm) y votar las entregas.
-//   - cerrado: ver las entregas; los puntos ya están en el Ranking.
-// HIJOS: JoinChallengeForm (participar) y ChallengeEntries (entregas + voto),
-//   el mismo bloque que usa /desafios.
-// DATOS: el desafío viene del backend (GET /api/challenges vía AppContext);
-//   las entregas siguen simuladas.
-// PREGUNTA PROBABLE: "¿Qué pasa si pongo /desafios/999?" → find() devuelve
-//   undefined y se muestra "Este desafío no existe" con un link a la lista.
-// ============================================================================
 import { useParams } from 'react-router-dom'
 import JuryBand from '../components/layout/JuryBand'
 import PageHeader from '../components/layout/PageHeader'

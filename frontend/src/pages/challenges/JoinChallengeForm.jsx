@@ -1,19 +1,3 @@
-// ============================================================================
-// PARA ESTUDIAR: JoinChallengeForm.jsx (anotarse en un desafío)
-// ----------------------------------------------------------------------------
-// QUÉ ES: el formulario "Participar" del detalle de un desafío abierto.
-// DOS CAMINOS (radios): mandar un beat que ya publicaste (sale del catálogo,
-//   con su título, BPM y link reales) o cargar uno nuevo a mano.
-// REGLAS: solo en desafíos abiertos, solo cuentas de artista, y una entrega
-//   por persona (si ya estás anotado se muestra eso en vez del formulario).
-// ESTADO: mode (qué camino), beatId / newBeat (los campos), errors, sending,
-//   joined (título anotado, para el mensaje de éxito).
-// DATOS: las entregas siguen SIMULADAS como en el resto de Desafíos: la nueva
-//   se agrega a submissions del AppContext y se pierde con F5. El back ya
-//   tiene POST /api/challenges/{id}/submissions para conectarlo más adelante.
-// PREGUNTA PROBABLE: "¿Por qué un fieldset con legend?" → agrupa los radios:
-//   el lector de pantalla anuncia la pregunta y se recorren con las flechas.
-// ============================================================================
 import { useState } from 'react'
 import Alert from '../../components/ui/Alert'
 import Button from '../../components/ui/Button'
@@ -30,10 +14,7 @@ const BPM_ERROR = 'El BPM tiene que estar entre 40 y 220. Revisalo y volvé a in
 
 const EMPTY_NEW_BEAT = { title: '', bpm: '', audioUrl: '' }
 
-// Anotarse en un desafío abierto. Hay dos caminos y el artista elige con un
-// par de radios: mandar un beat que ya publicó (lo más común, y así la entrega
-// queda con el título y el BPM reales del catálogo) o cargar uno nuevo a mano,
-// para un beat hecho especialmente para el desafío que todavía no publicó.
+// Anotarse en un desafío abierto: con un beat del catálogo o cargando uno nuevo.
 function JoinChallengeForm({ challenge }) {
   const { user, beats, submissions, setSubmissions } = useApp()
   const [mode, setMode] = useState('catalog')
@@ -77,9 +58,8 @@ function JoinChallengeForm({ challenge }) {
   )
 
   if (myEntry) {
-    // Acá cae también quien acaba de anotarse: al crear la entrega, el
-    // formulario de abajo deja de dibujarse. Por eso la confirmación va en
-    // esta rama y no junto al formulario, donde nunca llegaría a verse.
+    // Quien acaba de anotarse cae acá (el formulario ya no se dibuja), por eso la
+    // confirmación va en esta rama.
     return (
       <section className="section">
         <div className="container">

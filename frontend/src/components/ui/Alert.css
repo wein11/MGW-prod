@@ -1,8 +1,4 @@
-/* PARA ESTUDIAR: Alert.css
-   Estilos de los mensajes. Una clase por tipo (.alert-error, .alert-success,
-   .alert-info) con su color. El texto "Error"/"Listo" siempre se ve: no se
-   depende solo del color.
-*/
+/* Mensajes de error, éxito e info: una clase por tipo. */
 .alert {
   display: flex;
   flex-wrap: wrap;

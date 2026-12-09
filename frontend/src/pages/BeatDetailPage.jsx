@@ -1,22 +1,3 @@
-// ============================================================================
-// PARA ESTUDIAR: BeatDetailPage.jsx (detalle de un beat, ruta "/beats/:id")
-// ----------------------------------------------------------------------------
-// QUÉ ES: la página de UN beat: datos, link al audio, comentarios, toplines y,
-//   si sos el dueño, el bloque para editarlo o borrarlo.
-// useParams(): lee el :id de la URL. Devuelve TEXTO ("3"), por eso se pasa a
-//   Number antes de buscar el beat (beat.id es número).
-// SI NO EXISTE (/beats/999 o /beats/abc): muestra EmptyState "Beat no
-//   encontrado" con link a Beats (estado de error, criterio 7).
-// COMPOSICIÓN: la página no hace todo; reparte en componentes hijos:
-//   - ManageBeat (solo si isOwner)
-//   - CommentsSection (le pasa beatId por props)
-//   - ToplinesSection (le pasa beat e isOwner)
-//   Así cada archivo tiene una responsabilidad (criterio 8).
-// isOwner = hay sesión y el nombre del usuario es el dueño del beat.
-// DATOS: el beat sale de la lista que AppContext trae del backend. Mientras
-//   carga (loading) se muestra "Cargando…" en vez de "no encontrado", y si el
-//   back no respondió (loadError) se muestra "Sin conexión".
-// ============================================================================
 import { useParams } from 'react-router-dom'
 import PageHeader from '../components/layout/PageHeader'
 import Button from '../components/ui/Button'
@@ -28,9 +9,7 @@ import ManageBeat from './beats/ManageBeat'
 import ToplinesSection from './beats/ToplinesSection'
 import './beats/Beats.css'
 
-// Detalle de un beat (board 3 del wireframe). El id sale de la URL
-// (/beats/:id). Cada bloque es un componente aparte en pages/beats/ para que
-// esta página solo decida qué se muestra según quién mira.
+// Detalle de un beat (/beats/:id). La página decide qué bloques mostrar según quién mira.
 function BeatDetailPage() {
   const { id } = useParams()
   const { user, beats, comments, loading, loadError } = useApp()

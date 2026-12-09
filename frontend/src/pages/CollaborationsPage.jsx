@@ -1,20 +1,3 @@
-// ============================================================================
-// PARA ESTUDIAR: CollaborationsPage.jsx (ruta "/colaboraciones")
-// ----------------------------------------------------------------------------
-// QUÉ ES: la bandeja de colaboraciones de un artista. Dos secciones:
-//   1. ProposalsSection: toplines que otros subieron a MIS beats (propuestas).
-//   2. MyToplinesSection: toplines que YO subí a beats de otros.
-// CONTROL DE ACCESO (con returns tempranos, en orden):
-//   - Sin sesión → EmptyState "Tenés que iniciar sesión" + botón Entrar.
-//   - Discográfica (LABEL) → "Las colaboraciones son solo para artistas".
-//   - Artista → se calculan los datos y se muestran las dos secciones.
-// DATOS DERIVADOS con .filter(): myBeats, received, pending, myToplines.
-//   Se calculan de lo que hay en el Context; no hay estados duplicados.
-// Los números del encabezado (recibidas, pendientes, subidos) se actualizan
-//   solos al aceptar o borrar, porque salen de esos cálculos.
-// REGLA DE NEGOCIO: un topline sobre un beat = una propuesta de colaboración
-//   (estados PENDING → ACCEPTED o REJECTED), igual que en el backend (collab).
-// ============================================================================
 import PageHeader from '../components/layout/PageHeader'
 import Button from '../components/ui/Button'
 import EmptyState from '../components/ui/EmptyState'
@@ -27,10 +10,7 @@ import './collaborations/Collaborations.css'
 const DESCRIPTION =
   'Cuando un artista sube un topline sobre un beat, se crea una propuesta de colaboración. Acá ves las que te llegaron y los toplines que subiste vos.'
 
-// Colaboraciones (wireframe 3b). Dos bandejas en una pantalla: lo que le llegó
-// a mis beats y los toplines que subí yo.
-// Es la única pantalla que depende por completo de quién sos, así que primero
-// resuelve el acceso y recién después calcula los datos.
+// Colaboraciones: lo que llegó a mis beats y los toplines que subí yo.
 function CollaborationsPage() {
   const { user, beats, toplines } = useApp()
 

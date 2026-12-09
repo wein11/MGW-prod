@@ -1,16 +1,3 @@
-// ============================================================================
-// PARA ESTUDIAR: VoteForm.jsx (formulario de voto de un desafío)
-// ----------------------------------------------------------------------------
-// QUÉ ES: elegir una entrega, ponerle puntaje de 1 a 10 y un comentario.
-// RADIOS EN FIELDSET: el puntaje son 10 <input type="radio"> dentro de un
-//   <fieldset> con <legend>. Es la forma accesible de "elegir una opción de
-//   varias": se recorre con flechas y el lector anuncia "8 de 10".
-// PROPS: options (entregas que se pueden votar), selected y onSelect (cuál
-//   está elegida, lo maneja la página), onVote (la función que registra el voto).
-// Estado propio: score, comment, errors, sending.
-// El mensaje de éxito lo muestra la página y no este componente: si votás la
-//   última entrega, este formulario desaparece y se llevaría el mensaje con él.
-// ============================================================================
 import { useState } from 'react'
 import Button from '../../components/ui/Button'
 import FormField from '../../components/ui/FormField'
@@ -20,14 +7,8 @@ import { focusFirstError, hasErrors } from '../../utils/form'
 const SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 const MAX_COMMENT = 500
 
-// Formulario de voto. El puntaje es un grupo de radios dentro de un fieldset
-// con legend, no una fila de divs con click: así el lector de pantalla anuncia
-// "Puntaje de 1 a 10, 8 de 10", se recorre con las flechas y un solo Tab lo
-// atraviesa entero. El aspecto de botón es solo CSS sobre el label.
-//
-// El mensaje de éxito NO vive acá: lo muestra la página. Si al votar la última
-// entrega disponible este formulario se desmonta, el aviso se iría con él y
-// quien votó no vería nunca la confirmación.
+// Voto con radios dentro de un fieldset (accesible con teclado y lector de pantalla).
+// El mensaje de éxito lo muestra la página: este formulario puede desmontarse al votar.
 function VoteForm({ options, selected, onSelect, onVote }) {
   const [score, setScore] = useState('')
   const [comment, setComment] = useState('')

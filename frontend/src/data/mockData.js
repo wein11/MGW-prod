@@ -1,20 +1,3 @@
-// ============================================================================
-// PARA ESTUDIAR: mockData.js (los datos simulados)
-// ----------------------------------------------------------------------------
-// QUÉ ES: los datos que SIGUEN simulados después de conectar el backend:
-//   toplines, entregas de desafíos (votación), planes de Premium y constantes.
-//   Usuarios, beats, comentarios, desafíos y ranking ya NO están acá: vienen
-//   de la base de datos (ver data/api.js y docs/db/seed-demo.sql).
-// POR QUÉ QUEDAN SIMULADOS: para la presentación se conectó el recorrido
-//   principal (sesión, beats, comentarios, desafíos y ranking). Lo demás sigue
-//   funcionando en memoria: se ve igual pero no se guarda en la base.
-// QUIÉN LOS USA: AppContext copia toplines y submissions a useState (cambian
-//   cuando el usuario sube un topline o vota). Los planes y las constantes se
-//   importan directo.
-// CONSTANTES EN MAYÚSCULA (GENRES, TOPLINE_STATUS, JURY_WEIGHTS...): valores
-//   fijos que se usan en varias pantallas. Están en un solo lugar para no
-//   escribir 'PENDING' a mano en 10 archivos y equivocarse en uno.
-// ============================================================================
 // Datos simulados que quedan (ver arriba). Están armados con los mismos ejemplos
 // que el wireframe. Las fechas van en formato ISO (AAAA-MM-DD).
 
@@ -37,9 +20,7 @@ export const toplines = [
 export const JURY_WEIGHTS = { community: 30, verified: 30, guest: 40 }
 export const PRIZE_POINTS = [500, 300, 150]
 
-// Entregas de los desafíos. votedByMe simula que el usuario actual ya votó.
-// Cada entrega lleva su audioUrl: sin el link, el jurado tendría que votar un
-// beat que no puede escuchar.
+// Entregas de los desafíos (simuladas). votedByMe = el usuario actual ya votó.
 export const submissions = [
   { id: 1, challengeId: 1, beatTitle: 'Madrugada Fría', producerName: 'Kira Beats', bpm: 150, audioUrl: 'https://soundcloud.com/kirabeats/madrugada-fria', votedByMe: false },
   { id: 2, challengeId: 1, beatTitle: 'Calle Oscura', producerName: 'Tomi Loop', bpm: 142, audioUrl: 'https://soundcloud.com/tomiloop/calle-oscura', votedByMe: true },

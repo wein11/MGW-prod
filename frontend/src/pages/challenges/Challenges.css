@@ -1,9 +1,3 @@
-/* PARA ESTUDIAR: Challenges.css
-   Estilos de Desafíos: destacado, lista, entregas, formulario de voto y
-   podio. El podio usa flexbox con `order` para verse 2 - 1 - 3 sin cambiar
-   el orden 1, 2, 3 del HTML. Los radios del puntaje se ven como botones
-   (el estilo va sobre el label).
-*/
 /* Estilos de Desafíos.
    Reusa .item-list, .topline-row y .beat-meta de styles/global.css. */
 
@@ -43,9 +37,7 @@
   position: relative;
 }
 
-/* El radio no se oculta con display:none, que lo sacaría del recorrido de
-   teclado y del lector de pantalla: se vuelve transparente y queda encima del
-   número, que es lo que se ve. */
+/* El radio queda transparente (no display:none) para seguir siendo accesible por teclado. */
 .score-option input {
   position: absolute;
   inset: 0;
@@ -83,8 +75,7 @@
 }
 
 /* ---------- Podio ----------
-   El HTML va 1, 2, 3 (es una lista ordenada). Acá se reacomoda a 2 - 1 - 3
-   con "order", que cambia solo lo visual y no el orden del documento. */
+   El HTML va 1-2-3; "order" lo muestra 2-1-3 sin cambiar el documento. */
 .podium {
   display: flex;
   align-items: flex-end;

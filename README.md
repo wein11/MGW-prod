@@ -10,8 +10,7 @@ Grupo: Santiago Weinbinder, Mateo Galluzo, Paolo Maffei, Dani Gariboldi.
 > El dominio elegido es descubrimiento y colaboración musical: perfiles de artistas/discográficas,
 > catálogo de beats, colaboración (toplines sobre beats), y challenges semanales con jurado
 > ponderado. El e-commerce/marketplace transaccional es una idea de producto para mucho más
-> adelante, fuera del alcance de esta materia. Diseño completo del pivot en
-> `docs/design/specs/2026-09-01-mgw-prod-pivot-design.md`.
+> adelante, fuera del alcance de esta materia.
 
 ## Requisitos
 
@@ -115,8 +114,7 @@ entidad nueva:
 
 ### Sin DTOs, sin Bean Validation, sin excepciones custom
 
-Los controllers reciben/devuelven la entidad JPA directo (patrón de Clase 4, ver
-`docs/design/plans/2026-08-29-remove-users-dtos.md`). Tampoco se usa Bean Validation
+Los controllers reciben/devuelven la entidad JPA directo. Tampoco se usa Bean Validation
 (`@Valid`/`@NotBlank`) ni excepciones propias/`@RestControllerAdvice` — ninguna de las dos
 cosas aparece en el material de cátedra visto hasta ahora. En su lugar:
 
@@ -128,8 +126,6 @@ cosas aparece en el material de cátedra visto hasta ahora. En su lugar:
 - Única excepción real que se sigue atrapando: `DataIntegrityViolationException` de
   Spring/JDBC (ej. borrar un `User` con contenido asociado), porque es del framework, no
   nuestra — el service la traduce a un `boolean`.
-
-Ver `docs/GUIA-TECNICA-EQUIPO.md` sección 1 para el detalle completo con ejemplos.
 
 ## Limitaciones conocidas
 
@@ -157,18 +153,10 @@ Ninguna de las dos corrompe datos ni afecta el flujo normal de uso/demo.
 
 ## Documentación
 
-- `docs/GUIA-TECNICA-EQUIPO.md` — guía técnica por módulo (arquitectura, lógica de negocio,
-  decisiones de diseño) para que cada integrante pueda explicar y defender el proyecto.
-- `docs/GUIA-JAVA-DESDE-CERO.md` — Java/Spring Boot explicado desde cero (qué es cada
-  anotación, cada librería, cada concepto del lenguaje) para quien nunca programó en Java.
 - `docs/INFORME-TPO.md` — informe formal de la entrega, con la validación funcional
   end-to-end vía Postman.
-- `docs/design/specs/2026-09-01-mgw-prod-pivot-design.md` — diseño vigente (post-pivot, dominio actual).
-- `docs/design/specs/2026-09-04-mgw-prod-professor-corrections-design.md` — diseño de las correcciones del profesor (roles, CRUD completo, billing).
-- `docs/design/plans/*.md` — planes de implementación por módulo (desglose de tareas, decisiones puntuales).
 - `docs/descripcion.md` — descripción completa del producto (visión, incluida la parte fuera de alcance de esta entrega).
 - `docs/api/*-API.md` — referencia de endpoints por módulo.
-- `docs/design/specs/2026-08-25-mgw-prod-tpo-design.md` — diseño histórico (e-commerce), solo como referencia, ya no vigente.
 
 ## Troubleshooting
 

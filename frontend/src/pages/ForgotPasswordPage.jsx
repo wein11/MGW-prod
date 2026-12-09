@@ -1,21 +1,3 @@
-// ============================================================================
-// PARA ESTUDIAR: ForgotPasswordPage.jsx (ruta "/recuperar")
-// ----------------------------------------------------------------------------
-// QUÉ ES: "¿Olvidaste tu contraseña?". Se llega desde el link del Login.
-// DOS PASOS EN LA MISMA PÁGINA (useState `step`):
-//   1. 'email': la persona escribe su email → POST /api/auth/forgot-password.
-//      El back genera un código de 6 dígitos que vence en 15 minutos. Como no
-//      hay servidor de mail, el "envío" se SIMULA: el código se imprime en la
-//      consola del backend ([MAIL SIMULADO] ...). En la demo se copia de ahí.
-//      El back responde 200 aunque el email no exista (para no revelar qué
-//      emails tienen cuenta), así que el front siempre pasa al paso 2.
-//   2. 'code': código + contraseña nueva →
-//      POST /api/auth/reset-password?code=123456 con { email, password }.
-//      200 → contraseña cambiada, se muestra el link para entrar.
-//      400 → código incorrecto, vencido o ya usado.
-// El email se guarda en el estado entre un paso y otro, así no hay que
-//   escribirlo dos veces.
-// ============================================================================
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import PageHeader from '../components/layout/PageHeader'

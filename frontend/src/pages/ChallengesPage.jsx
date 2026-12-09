@@ -1,22 +1,3 @@
-// ============================================================================
-// PARA ESTUDIAR: ChallengesPage.jsx (ruta "/desafios")
-// ----------------------------------------------------------------------------
-// QUÉ ES: los desafíos semanales. Arriba el desafío destacado, la lista de
-//   todos con su estado (cada título lleva a /desafios/:id), las entregas del
-//   destacado con su voto y el podio del desafío que ya cerró.
-// FUNCIONES AUXILIARES (afuera del componente, porque no usan estado):
-//   - daysUntil(fecha): cuántos días faltan para cerrar.
-//   - pickFeatured(lista): elige el destacado (el que está en votación o, si
-//     no hay, el próximo en cerrar).
-// ENTREGAS Y VOTO: los dibuja ChallengeEntries, el mismo componente que usa
-//   el detalle. Ahí están las reglas de canVote y el estado del voto.
-// CREAR DESAFÍO: CreateChallengeForm (hijo) se ve solo con cuenta de
-//   discográfica y crea el desafío en el backend (POST /api/challenges).
-// PESOS DEL JURADO: JuryBand explica 30/30/40 y PRIZE_POINTS los puntos del podio.
-// DATOS: la lista de desafíos viene del backend (GET /api/challenges) a través de
-//   AppContext; el estado (abierto/cerrado) se calcula con el deadline en api.js.
-//   Las entregas y los votos siguen SIMULADOS (mockData), no se guardan en la base.
-// ============================================================================
 import { Link } from 'react-router-dom'
 import JuryBand from '../components/layout/JuryBand'
 import PageHeader from '../components/layout/PageHeader'
@@ -55,9 +36,7 @@ function pickFeatured(list) {
   )
 }
 
-// Desafíos (wireframe 5): el destacado arriba, la lista de los tres con link
-// al detalle de cada uno, las entregas del destacado con su voto, y el podio
-// del que ya cerró.
+// Desafíos: destacado, lista con link al detalle, entregas con voto y podio del cerrado.
 function ChallengesPage() {
   const { challenges, submissions, loading, loadError } = useApp()
 

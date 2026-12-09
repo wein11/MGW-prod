@@ -1,24 +1,4 @@
-// ============================================================================
-// PARA ESTUDIAR: CreateChallengeForm.jsx (formulario "Crear desafío")
-// ----------------------------------------------------------------------------
-// QUÉ ES: el formulario con el que una DISCOGRÁFICA crea un desafío nuevo.
-//   Va arriba de la página Desafíos.
-// QUIÉN LO VE: solo una cuenta de discográfica (LABEL en el front, DISCOGRAFICA
-//   en el back) o un admin. A cualquier otro usuario el componente no le
-//   muestra nada (return null). El back lo vuelve a controlar: si otro rol
-//   intenta crear, responde 403.
-// ARTISTA INVITADO (opcional): el select arranca en "Sin artista invitado".
-//   Las opciones son los artistas que publicaron beats (salen de `beats`, que
-//   ya está en el Context), así no hace falta pedirle al back otra lista.
-//   Si se elige uno, se manda su id como guestArtistId; si no, no se manda.
-// FECHA DE CIERRE: input type="date" → el navegador muestra un calendario.
-//   `min` es mañana, así no se puede elegir una fecha que ya pasó.
-// AL CREAR (conectado al backend):
-//   1. POST /api/challenges con el token y los datos del form.
-//   2. Si responde 201: reloadChallenges() vuelve a pedir la lista y el
-//      desafío nuevo aparece en la página.
-//   3. 403: la cuenta no puede crear desafíos. 401: la sesión venció.
-// ============================================================================
+// Formulario "Crear desafío" (solo discográficas).
 import { useState } from 'react'
 import Alert from '../../components/ui/Alert'
 import Button from '../../components/ui/Button'
@@ -98,9 +78,7 @@ function CreateChallengeForm() {
       return
     }
     setSending(true)
-    // Los nombres de los campos son los de la entidad Challenge del back.
-    // deadline: el back guarda un instante (fecha + hora), así que el desafío
-    // cierra a las 23:59 del día elegido (hora de la compu del usuario).
+    // Campos de la entidad Challenge. El desafío cierra a las 23:59 del día elegido.
     const result = await apiRequest('/api/challenges', {
       method: 'POST',
       token,

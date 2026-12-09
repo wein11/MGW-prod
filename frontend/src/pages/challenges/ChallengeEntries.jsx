@@ -1,21 +1,3 @@
-// ============================================================================
-// PARA ESTUDIAR: ChallengeEntries.jsx (entregas de un desafío + votar)
-// ----------------------------------------------------------------------------
-// QUÉ ES: la lista de entregas de UN desafío y el formulario para votarlas.
-// POR QUÉ UN COMPONENTE APARTE: lo usan dos pantallas, el destacado de
-//   /desafios y el detalle /desafios/:id. Así el bloque existe una sola vez.
-// PROP challenge: el desafío del que se muestran las entregas.
-// ESTADO:
-//   - submissions (Context): todas las entregas; se filtran por challengeId.
-//   - voteTarget (useState): qué entrega quedó elegida para votar.
-//   - votesSent (useState): cuántos votos se mandaron, para el mensaje.
-// REGLAS (canVote): hace falta sesión, no haber votado ya, que la entrega no
-//   sea tuya y que el desafío NO esté cerrado. Antes faltaba el chequeo del
-//   estado: en un desafío cerrado se ofrecía votar algo que ya tenía podio.
-// "Escuchar": cada entrega trae su link al audio; no se puede puntuar de 1 a
-//   10 algo que no se escuchó. Se abre en otra pestaña (sitio externo).
-// DATOS: entregas y votos siguen SIMULADOS (mockData), igual que antes.
-// ============================================================================
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Alert from '../../components/ui/Alert'
@@ -28,10 +10,8 @@ import VoteForm from './VoteForm'
 
 function ChallengeEntries({ challenge }) {
   const { user, submissions, setSubmissions } = useApp()
-  // Cuántos votos se enviaron en esta visita. Sirve de dos cosas: saber si hay
-  // que mostrar la confirmación, y como key del Alert, para que al votar dos
-  // veces seguidas el mensaje se vuelva a montar y el lector de pantalla lo
-  // anuncie de nuevo aunque el texto sea el mismo.
+  // Votos enviados en esta visita: muestra la confirmación y es la key del Alert
+  // (así se vuelve a anunciar en cada voto).
   const [votesSent, setVotesSent] = useState(0)
   // Entrega elegida para votar. Vive acá porque la eligen tanto el link
   // "Votar" de la lista como el select del formulario.

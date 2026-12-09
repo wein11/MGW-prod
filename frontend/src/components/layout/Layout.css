@@ -1,7 +1,4 @@
-/* PARA ESTUDIAR: Layout.css
-   Estilos del link "Saltar al contenido": está fuera de la pantalla y aparece
-   solo cuando recibe el foco con Tab (:focus).
-*/
+/* Link "Saltar al contenido": fuera de pantalla hasta que recibe el foco. */
 .skip-link {
   position: absolute;
   left: var(--space-3);

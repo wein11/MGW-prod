@@ -27,8 +27,7 @@ Interactivas.pdf`) pide una aplicación con "funcionalidades de e-commerce". El 
 autorizó verbalmente, el 01/09/2026, un pivot de dominio: en lugar de un marketplace
 transaccional de beats (carrito, checkout, pagos), el proyecto se enfoca en descubrimiento
 y colaboración musical — sin perder la exigencia de arquitectura cliente-servidor,
-persistencia real y CRUD completo por módulo que pide la consigna. El diseño vigente de
-este pivot está documentado en `docs/design/specs/2026-09-01-mgw-prod-pivot-design.md`.
+persistencia real y CRUD completo por módulo que pide la consigna.
 
 La entrega se divide en dos etapas obligatorias:
 
@@ -155,9 +154,4 @@ plano, integrado contra los endpoints ya validados en este informe.
 ## 9. Referencias
 
 - `README.md` — instrucciones de setup y arquitectura general.
-- `docs/GUIA-TECNICA-EQUIPO.md` — guía técnica detallada por módulo, para preparación de
-  la defensa individual.
 - `docs/api/*-API.md` — referencia de endpoints por módulo.
-- `docs/design/specs/2026-09-01-mgw-prod-pivot-design.md` — diseño vigente del dominio.
-- `docs/design/specs/2026-09-04-mgw-prod-professor-corrections-design.md` — diseño de las
-  correcciones incorporadas tras la devolución del profesor.

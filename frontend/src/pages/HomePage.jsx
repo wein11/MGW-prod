@@ -1,20 +1,3 @@
-// ============================================================================
-// PARA ESTUDIAR: HomePage.jsx (Landing / Inicio, ruta "/")
-// ----------------------------------------------------------------------------
-// QUÉ ES: la primera pantalla. Presenta el negocio (descubrir y colaborar en
-//   música, competir en desafíos) y lleva a las secciones principales.
-// CRITERIO 1 (adecuación al negocio): es la página que explica QUÉ es MGW Prod
-//   y QUÉ puede hacer cada usuario.
-// CÓMO ESTÁ ARMADA:
-//   - FEATURES es un array y las tarjetas se dibujan con .map() (no se repite
-//     el mismo HTML tres veces).
-//   - Los números (beats, desafíos abiertos) se calculan de los datos, no se
-//     escriben a mano: así coinciden con la franja "En vivo".
-//   - Muestra los últimos beats con beats.slice(...) y la franja del jurado.
-//   - Según haya sesión o no (user), cambia algún botón (renderizado condicional).
-// DATOS: beats, desafíos y ranking vienen del backend a través de AppContext
-//   (useApp). "Productores" es cuántos tienen puntos en el ranking.
-// ============================================================================
 import JuryBand from '../components/layout/JuryBand'
 import PageHeader from '../components/layout/PageHeader'
 import Alert from '../components/ui/Alert'
@@ -48,9 +31,7 @@ const FEATURES = [
 
 const LATEST_COUNT = 3
 
-// Landing (boards 1 y 1b del wireframe): presenta el negocio y lleva a las
-// secciones principales. Los números salen de los datos del backend, así
-// coinciden con la franja "En vivo" de arriba.
+// Landing. Los números salen de los datos del back.
 function HomePage() {
   const { user, beats, challenges, ranking, loadError } = useApp()
   const openChallenges = challenges.filter(c => c.status !== 'CLOSED').length

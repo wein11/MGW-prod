@@ -1,8 +1,3 @@
-/* PARA ESTUDIAR: Beats.css
-   Estilos de Beats y Detalle de beat: formulario de publicar, filtros, lista
-   de beats, comentarios y toplines. CSS Grid para el formulario y los
-   filtros; una media query los pasa a una columna en pantallas chicas.
-*/
 /* Estilos de Beats y Detalle de beat. */
 
 /* Etiqueta con borde para avisos de permiso ("Visible solo para artistas"). */
@@ -46,9 +41,7 @@
   margin-bottom: var(--space-3);
 }
 
-/* Las filas de lista (.beat-list, .item-list, .beat-row, .topline-row,
-   .beat-meta) viven en styles/global.css: las usan Beats, Colaboraciones,
-   Desafíos y la Landing. */
+/* Las filas de lista compartidas viven en styles/global.css. */
 
 /* Detalle: portada a la izquierda y "escuchar" + descripción a la derecha. */
 .beat-media {

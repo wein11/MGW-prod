@@ -1,18 +1,3 @@
-// ============================================================================
-// PARA ESTUDIAR: CommentsSection.jsx (comentarios de un beat)
-// ----------------------------------------------------------------------------
-// QUÉ ES: la lista de comentarios del beat y el formulario para agregar uno.
-// PROPS: beatId (lo pasa BeatDetailPage).
-// beatComments = comments.filter(...) → solo los de este beat.
-// QUIÉN COMENTA: cualquiera con sesión (artista o discográfica). Sin sesión
-//   se muestra un link para entrar.
-// VALIDACIÓN: obligatorio y máximo 500 caracteres (MAX_LENGTH).
-// AL ENVIAR (conectado al backend): POST /api/beats/{beatId}/comments con el
-//   token de la sesión y solo el texto (el autor y la fecha los pone el back).
-//   Si responde 201, loadComments(beatId) vuelve a pedir los comentarios de
-//   este beat y se muestra "Tu comentario se publicó". El contador del listado
-//   se actualiza solo (sale del mismo Context). 401 = la sesión venció.
-// ============================================================================
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Alert from '../../components/ui/Alert'

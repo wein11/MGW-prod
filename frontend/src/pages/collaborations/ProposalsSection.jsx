@@ -1,20 +1,3 @@
-// ============================================================================
-// PARA ESTUDIAR: ProposalsSection.jsx (propuestas sobre MIS beats)
-// ----------------------------------------------------------------------------
-// QUÉ ES: la primera bandeja de Colaboraciones.
-// AGRUPADO POR BEAT: `groups` se arma con myBeats.map(...) y se descartan los
-//   beats sin propuestas visibles (.filter(group => group.items.length > 0)).
-// FILTRO DE ESTADO: un select (Todas/Pendiente/Aceptada/Rechazada) guardado en
-//   useState `statusFilter`; `visible` se calcula con .filter().
-//   Si el filtro deja todo vacío → EmptyState "No hay propuestas con ese estado".
-// ACCIONES:
-//   - changeStatus: cambia el estado con setToplines(current => current.map(...)).
-//   - remove: saca la propuesta con .filter().
-//   - Cada una deja un mensaje en `message` (Alert con role="status").
-// TEXTO OCULTO: <span className="visually-hidden"> propuesta de Kira</span>
-//   hace que el lector diga "Aceptar propuesta de Kira" y no solo "Aceptar"
-//   (hay varios botones Aceptar en la página).
-// ============================================================================
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Alert from '../../components/ui/Alert'
@@ -27,17 +10,8 @@ import { useApp } from '../../context/AppContext'
 import { TOPLINE_STATUS } from '../../data/mockData'
 import { formatDate, plural } from '../../utils/format'
 
-// Propuestas que llegaron a los beats del usuario, agrupadas por beat.
-// Se agrupa porque el dueño piensa "qué me llegó para este beat", no
-// "qué me llegó en total": el beat es el contexto que necesita para decidir.
-//
-// Qué puede hacer según el estado de la propuesta (sale del wireframe 3b):
-// - Pendiente: Aceptar, Rechazar o Quitar propuesta.
-// - Aceptada:  Borrar topline, con confirmación en dos pasos.
-// - Rechazada: Quitar propuesta.
-// "Quitar propuesta" saca la propuesta de la bandeja sin preguntar porque no
-// destruye nada que el dueño haya hecho; "Borrar topline" sí pregunta, porque
-// deshace una colaboración que ya estaba aceptada.
+// Propuestas a mis beats, agrupadas por beat. Pendiente: aceptar, rechazar o quitar;
+// aceptada: borrar topline (con confirmación); rechazada: quitar.
 function ProposalsSection({ myBeats }) {
   const { toplines, setToplines } = useApp()
   const [statusFilter, setStatusFilter] = useState('ALL')

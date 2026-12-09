@@ -1,19 +1,3 @@
-// ============================================================================
-// PARA ESTUDIAR: MyToplinesSection.jsx (toplines que subí yo)
-// ----------------------------------------------------------------------------
-// QUÉ ES: la segunda bandeja de Colaboraciones: mis toplines en beats ajenos.
-// EDICIÓN EN LÍNEA: al tocar "Editar link" aparece un mini formulario en la
-//   misma fila. editingId (useState) guarda QUÉ topline se está editando
-//   (null = ninguno). Solo la fila con ese id muestra el formulario:
-//   {editingId === topline.id && <form>...}.
-//   draftUrl guarda lo que se va escribiendo, sin tocar el dato real hasta
-//   "Guardar". "Cancelar" descarta el borrador.
-// GUARDAR: valida https, muestra "Enviando…", actualiza el Context y deja el
-//   mensaje "El link se actualizó.".
-// BORRAR: ConfirmDelete + mensaje "Borraste tu topline para ...".
-// beatsById: un objeto { id: beat } que arma la página padre para buscar el
-//   título del beat rápido sin recorrer el array cada vez.
-// ============================================================================
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Alert from '../../components/ui/Alert'
@@ -27,9 +11,7 @@ import { formatDate, plural } from '../../utils/format'
 import { focusFirstError, hasErrors } from '../../utils/form'
 import { isValidHttpsUrl } from '../../utils/validation'
 
-// Los toplines que subió el usuario a beats ajenos. Puede corregir el link
-// (se edita en la misma fila, sin cambiar de pantalla, porque es un cambio
-// de un solo campo) o borrarlo.
+// Mis toplines en beats ajenos: corregir el link (en la misma fila) o borrarlo.
 function MyToplinesSection({ myToplines, beatsById }) {
   const { setToplines } = useApp()
   // Id del topline que se está editando: solo uno a la vez.

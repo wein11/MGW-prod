@@ -1,18 +1,3 @@
-// ============================================================================
-// PARA ESTUDIAR: ToplinesSection.jsx (toplines de un beat)
-// ----------------------------------------------------------------------------
-// QUÉ ES: un topline es la voz/melodía que un artista graba sobre un beat
-//   ajeno. Subirlo crea una propuesta de colaboración PENDIENTE.
-// PERMISOS SEGÚN QUIÉN MIRA:
-//   - Dueño del beat: Aceptar o Rechazar los pendientes.
-//   - Quien subió el topline: lo puede borrar (ConfirmDelete).
-//   - Otro artista (no dueño): ve el formulario para subir uno nuevo.
-// MENSAJES: useState `message` + <Alert kind="success">. Cada acción deja un
-//   texto ("Aceptaste el topline de Kira Beats.") que el lector de pantalla
-//   lee solo (role="status").
-// TODO VA AL CONTEXT (setToplines): por eso lo que aceptás acá aparece igual
-//   en la página Colaboraciones.
-// ============================================================================
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Alert from '../../components/ui/Alert'
@@ -28,11 +13,8 @@ import { focusFirstError, hasErrors } from '../../utils/form'
 import { nextId } from '../../utils/ids'
 import { isValidHttpsUrl } from '../../utils/validation'
 
-// Toplines de un beat. Quién puede hacer qué:
-// - el dueño del beat acepta o rechaza los pendientes;
-// - quien subió un topline lo puede borrar;
-// - cualquier ARTIST que no sea el dueño puede subir uno nuevo.
-// Los cambios van al AppContext, así se ven también en Colaboraciones.
+// Toplines de un beat: el dueño acepta o rechaza, el autor borra el suyo y
+// cualquier otro ARTIST puede subir uno.
 function ToplinesSection({ beat, isOwner }) {
   const { user, toplines, setToplines } = useApp()
   const [audioUrl, setAudioUrl] = useState('')

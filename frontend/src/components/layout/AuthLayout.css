@@ -1,6 +1,4 @@
-/* PARA ESTUDIAR: AuthLayout.css
-   Estilos del molde de Login/Registro: columna angosta centrada con flexbox.
-*/
+/* Molde de Login y Registro: columna angosta centrada. */
 .auth-layout {
   display: flex;
   flex-direction: column;

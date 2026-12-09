@@ -1,69 +1,16 @@
-// ============================================================================
-// PARA ESTUDIAR: AppContext.jsx (estado compartido de toda la app)
-// ----------------------------------------------------------------------------
-// QUÉ ES: un Context de React. Sirve para que muchos componentes lean y
-//   modifiquen los mismos datos sin pasarlos por props de página en página
-//   (eso se llama "prop drilling" y es lo que evitamos).
-// LAS 3 PIEZAS:
-//   1. createContext(null): crea el "canal" (AppContext).
-//   2. <AppProvider>: componente que guarda los datos con useState y los
-//      publica con <AppContext.Provider value={...}>. Se usa una sola vez,
-//      en main.jsx, envolviendo toda la app.
-//   3. useApp(): hook propio que hace useContext(AppContext). Cualquier
-//      componente escribe `const { user, beats } = useApp()` y listo.
-// QUÉ GUARDA:
-//   - user + token: la sesión. login() y register() llaman al back; el token
-//     que devuelve el login se manda después en los requests que lo necesitan
-//     (publicar, comentar). Se copia a localStorage, así al apretar F5 se
-//     sigue logueado (hasta que el token vence a las 24 h o se toca "Salir").
-//   - beats, comments, challenges, ranking: vienen del BACKEND (MySQL) con
-//     fetch, a través de las funciones de data/api.js.
-//   - toplines, submissions: siguen simulados con mockData.js (no se conectaron
-//     en esta entrega).
-// CÓMO SE CARGAN LOS DATOS (useEffect + fetch):
-//   useEffect(() => { ... }, []) ejecuta el código UNA vez, cuando la app se
-//   monta (el [] vacío = "sin dependencias, no se vuelve a ejecutar").
-//   OJO en desarrollo: main.jsx usa <StrictMode>, que monta los componentes dos
-//   veces a propósito para detectar errores. Por eso en la pestaña Network se
-//   ven los requests duplicados con `npm run dev`; en el build final va una vez. Ahí se
-//   piden los datos al back; cuando llegan, se guardan con setBeats(...), etc.,
-//   y React re-dibuja las pantallas que los usan.
-//   Mientras tanto `loading` es true (las pantallas muestran "Cargando…"), y si
-//   el back no responde, `loadError` tiene un mensaje para mostrar.
-// POR QUÉ ACÁ Y NO EN CADA PÁGINA: si se publica un beat, el cambio tiene que
-//   verse en el listado, en Inicio y en la barra "En vivo". Con un solo lugar
-//   que guarda los datos, todos ven lo mismo.
-// PREGUNTA PROBABLE: "¿Qué pasa cuando llamo a setBeats?"
-//   → React guarda el nuevo array y vuelve a dibujar todos los componentes que
-//     usan beats (por eso el listado se actualiza solo).
-// PREGUNTA PROBABLE: "¿Por qué setX(nuevoArray) y no beats.push(...)?"
-//   → Porque en React el estado no se modifica directo: hay que darle un valor
-//     NUEVO al setter. Si mutás el array, React no se entera y no re-dibuja.
-// PREGUNTA PROBABLE: "¿Por qué el ranking hace un request por productor?"
-//   → GET /api/ranking devuelve solo { producerId, totalPoints }. Para mostrar
-//     el nombre, se pide GET /api/users/{id} de cada uno (son pocos). No se
-//     cambió el back del módulo de desafíos para no tocar código de otro
-//     integrante.
-// ============================================================================
 import { createContext, useContext, useEffect, useState } from 'react'
 import { apiRequest, toBackRole, toBeat, toChallenge, toComment, toFrontRole } from '../data/api'
 import * as mock from '../data/mockData'
 
-// Estado compartido de toda la app: la sesión y los datos. Vive arriba de las
-// rutas para que un cambio hecho en una pantalla se vea también en las otras
-// sin pasar props por cada página. Beats, comentarios, desafíos y ranking salen
-// del backend; toplines y entregas siguen simulados en memoria.
+// Estado compartido: sesión y datos. Beats, comentarios, desafíos y ranking vienen
+// del back; toplines y entregas siguen simulados en memoria.
 const AppContext = createContext(null)
 
 // Clave con la que se guarda la sesión en localStorage.
 const SESSION_KEY = 'mgw-session'
 
-// Lee la sesión guardada en localStorage al abrir la app (o al apretar F5).
-// localStorage es una memoria del navegador que NO se borra al recargar la
-// página (useState sí). Guarda solo texto, por eso se usa JSON.parse.
-// Devuelve null si no hay sesión, si venció (el back la da por vencida a las
-// 24 h: no tiene sentido arrancar logueado con un token que ya no sirve) o si
-// el navegador no deja leer localStorage (por eso el try/catch).
+// Lee la sesión guardada en localStorage (sobrevive al F5). Devuelve null si no hay,
+// si venció o si el navegador no deja leer localStorage.
 function loadStoredSession() {
   try {
     const stored = JSON.parse(localStorage.getItem(SESSION_KEY))
@@ -76,10 +23,7 @@ function loadStoredSession() {
 
 // { children } = todo lo que va entre <AppProvider> y </AppProvider> (la app).
 export function AppProvider({ children }) {
-  // user: { id, name, role: 'ARTIST' | 'LABEL' | 'ADMIN', plan: 'FREE' | 'PREMIUM' }
-  // o null si no hay sesión.
-  // useState(() => ...): la función corre UNA sola vez, al montar. Así la
-  // sesión arranca con lo que haya en localStorage (sobrevive al F5).
+  // user: { id, name, role, plan } o null. Arranca con lo guardado en localStorage.
   const [user, setUser] = useState(() => loadStoredSession()?.user ?? null)
   // token: el string que devuelve POST /api/auth/login. Se manda en cada
   // request que necesita sesión (header Authorization: Bearer <token>).
@@ -103,9 +47,7 @@ export function AppProvider({ children }) {
   const [toplines, setToplines] = useState(mock.toplines)
   const [submissions, setSubmissions] = useState(mock.submissions)
 
-  // Pide los comentarios de UN beat y reemplaza solo los de ese beat en el
-  // estado (los de los otros beats quedan como estaban). Se usa al cargar la
-  // app y después de comentar.
+  // Trae los comentarios de un beat y reemplaza solo los de ese beat.
   async function loadComments(beatId) {
     const result = await apiRequest(`/api/beats/${beatId}/comments`)
     if (!result.ok) return
@@ -113,12 +55,8 @@ export function AppProvider({ children }) {
     setComments(current => [...current.filter(c => c.beatId !== beatId), ...fresh])
   }
 
-  // Pide todos los beats al back. Se ordenan del más nuevo al más viejo porque
-  // las pantallas muestran primero lo último publicado. Se ordena por id (lo
-  // genera MySQL en orden creciente) y no por fecha, porque la fecha no tiene
-  // hora y dos beats del mismo día quedarían en cualquier orden. Después trae los
-  // comentarios de cada beat, porque el listado muestra cuántos tiene cada uno.
-  // Devuelve true/false para que quien la llama sepa si salió bien.
+  // Trae los beats (más nuevo primero, por id) y los comentarios de cada uno.
+  // Devuelve true/false.
   async function reloadBeats() {
     const result = await apiRequest('/api/beats')
     if (!result.ok) return false
@@ -153,10 +91,7 @@ export function AppProvider({ children }) {
     if (result.ok) setChallenges(result.data.map(toChallenge))
   }
 
-  // Copia la sesión a localStorage cada vez que cambia (login, Premium,
-  // logout). [user, token, expiresAt] = "volvé a ejecutar esto cuando cambie
-  // alguno de estos tres". Sin sesión (logout) se borra la copia.
-  // Se guarda id, nombre, rol, plan, token y vencimiento: nunca la contraseña.
+  // Guarda la sesión en localStorage cuando cambia (nunca la contraseña); sin sesión, la borra.
   useEffect(() => {
     try {
       if (user && token) {
@@ -170,9 +105,7 @@ export function AppProvider({ children }) {
     }
   }, [user, token, expiresAt])
 
-  // Se ejecuta una sola vez al abrir la app ([] = sin dependencias).
-  // La función async va adentro porque useEffect no puede recibir una función
-  // async directamente (tiene que devolver nada o una función de limpieza).
+  // Carga inicial, una sola vez al abrir la app ([] = sin dependencias).
   useEffect(() => {
     async function loadAll() {
       const beatsOk = await reloadBeats()
@@ -185,13 +118,7 @@ export function AppProvider({ children }) {
     loadAll()
   }, [])
 
-  // Login real: POST /api/auth/login con email y contraseña. El back compara el
-  // hash de la contraseña y, si coincide, crea una sesión y devuelve
-  // { token, user, expiresAt }. Guardamos el token y los datos del usuario.
-  // Devuelve 'ok', 'invalid' (401: email o contraseña incorrectos) o 'error'
-  // (el back no respondió u otro problema), para que LoginPage muestre el
-  // mensaje que corresponde a cada caso.
-  // En la sesión del front va id, nombre, rol y plan: nunca la contraseña.
+  // POST /api/auth/login. Devuelve 'ok', 'invalid' (401) o 'error' (el back no respondió).
   async function login(email, password) {
     const result = await apiRequest('/api/auth/login', {
       method: 'POST',
@@ -211,10 +138,8 @@ export function AppProvider({ children }) {
     return 'ok'
   }
 
-  // Registro real: POST /api/auth/register. Los nombres de los campos son los
-  // de la entidad User del back (displayName, no name) y el rol se traduce
-  // (LABEL → DISCOGRAFICA). Si sale bien (201), inicia sesión con login().
-  // Devuelve 'ok', 'exists' (409: email repetido) o 'error' (cualquier otro caso).
+  // POST /api/auth/register (campos de la entidad User; LABEL -> DISCOGRAFICA) y después login.
+  // Devuelve 'ok', 'exists' (409) o 'error'.
   async function register({ name, email, password, role, city }) {
     const result = await apiRequest('/api/auth/register', {
       method: 'POST',
@@ -241,9 +166,7 @@ export function AppProvider({ children }) {
     setUser({ ...user, plan: 'PREMIUM' })
   }
 
-  // Cerrar sesión = olvidar el usuario y el token. Las páginas que miran
-  // `user` se re-dibujan solas (por ejemplo, el Header vuelve a mostrar "Entrar").
-  // El useEffect de arriba ve user = null y borra la copia de localStorage.
+  // Cerrar sesión: olvida usuario y token; el useEffect de arriba borra localStorage.
   function logout() {
     setUser(null)
     setToken(null)

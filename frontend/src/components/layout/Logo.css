@@ -1,6 +1,4 @@
-/* PARA ESTUDIAR: Logo.css
-   Estilos del logo de texto "MGW PROD" (bloque rojo + texto).
-*/
+/* Logo de texto "MGW PROD". */
 .logo {
   display: inline-flex;
   align-items: center;

@@ -1,6 +1,4 @@
-/* PARA ESTUDIAR: PrivacyConsent.css
-   Estilos de la casilla de la Política de privacidad (checkbox + texto).
-*/
+/* Casilla de la Política de privacidad. */
 .privacy-consent {
   display: flex;
   flex-wrap: wrap;

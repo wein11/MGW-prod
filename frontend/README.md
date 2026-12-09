@@ -43,10 +43,6 @@ También podés crear una cuenta en `/registro`: queda guardada en la base. El a
 
 Premium y Colaboraciones son solo para cuentas de artista.
 
-## Pruebas de punta a punta
-
-Los resultados, las correcciones y cómo repetir la prueba están en `docs/qa/2026-11-05-qa-frontend.md`.
-
 ## Dónde está cada cosa
 
 - `src/pages/`: una página por pantalla (cada uno trabaja en las suyas)
@@ -55,5 +51,3 @@ Los resultados, las correcciones y cómo repetir la prueba están en `docs/qa/20
 - `src/context/`: `AppContext`, con la sesión (usuario + token) y los datos compartidos (se usa con `useApp()`)
 - `src/data/`: `api.js` (todos los `fetch` al backend), datos que siguen simulados y `fakeRequest`
 - `src/utils/`: validaciones, formatos y ayudas de formularios
-
-El plan completo está en `docs/superpowers/plans/2026-10-29-frontend-react.md`.

@@ -1,26 +1,10 @@
-// ============================================================================
-// PARA ESTUDIAR: RankingPage.jsx (ruta "/ranking")
-// ----------------------------------------------------------------------------
-// QUÉ ES: la tabla de productores ordenada por puntos (el "Music Score").
-// SEMÁNTICA (criterio 3): es un <table> de verdad con <caption>, <thead>,
-//   <th scope="col"> y filas. Para datos tabulares se usa una tabla; si fuera
-//   un montón de <div>, el lector de pantalla no podría decir "fila 4,
-//   columna Puntos".
-// El encabezado explica cómo se ganan los puntos (PRIZE_POINTS: 500/300/150
-//   por puesto del podio) y muestra los puntos del primero.
-// Si hay sesión, se destaca la fila del usuario (renderizado condicional).
-// DATOS: el ranking viene del backend (GET /api/ranking) a través de
-//   AppContext. "Productores" es cuántos tienen puntos en el ranking.
-// ============================================================================
 import PageHeader from '../components/layout/PageHeader'
 import Alert from '../components/ui/Alert'
 import { useApp } from '../context/AppContext'
 import { PRIZE_POINTS } from '../data/mockData'
 import './ranking/Ranking.css'
 
-// Ranking (wireframe 6). Es una tabla de verdad: tres columnas de datos con
-// encabezado, no una lista maquetada. Eso le da a un lector de pantalla el
-// "fila 4, puesto 4, productor Luna Sur, puntos 800" sin que lo armemos a mano.
+// Ranking: es una <table> de verdad (datos tabulares), no una lista maquetada.
 function RankingPage() {
   const { user, ranking, loading, loadError } = useApp()
   // Mientras carga, el ranking está vacío: el ?. evita romper con ranking[0] undefined.

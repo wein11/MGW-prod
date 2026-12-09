@@ -1,34 +1,3 @@
-// ============================================================================
-// PARA ESTUDIAR: api.js (el único lugar que habla con el backend)
-// ----------------------------------------------------------------------------
-// QUÉ ES: un módulo con (1) la dirección del backend, (2) una función que hace
-//   cualquier request con fetch, y (3) funciones que "traducen" el JSON que
-//   devuelve Spring a la forma de objeto que ya usaban las pantallas.
-// PARA QUÉ: que ninguna página tenga fetch ni URLs sueltas. Si mañana cambia el
-//   puerto del back, se cambia en UNA línea (API_URL).
-// CÓMO VIAJA UN REQUEST:
-//   página → AppContext → apiRequest() → fetch → (navegador chequea CORS)
-//   → Spring: interceptor del token → controller → service → repository → MySQL
-//   → vuelve un JSON → toBeat()/toComment()/... → useState → React re-dibuja.
-// CONCEPTOS:
-//   - fetch(url, opciones): función del navegador que hace un request HTTP y
-//     devuelve una Promise. Con await esperamos la respuesta sin bloquear la página.
-//   - response.ok: true si el status es 2xx (200, 201...). 4xx/5xx = false.
-//   - Header Authorization: "Bearer <token>": así el back sabe quién llama.
-//     Lo lee SessionAuthInterceptor y busca el token en la tabla sessions.
-//   - JSON.stringify(body): convierte el objeto JS en texto JSON para mandarlo.
-//   - try/catch: si el back está apagado, fetch "tira" un error (no hay
-//     respuesta). Lo atrapamos y devolvemos ok: false para mostrar un mensaje.
-// PREGUNTA PROBABLE: "¿Por qué traducen el JSON en vez de usarlo directo?"
-//   → El back devuelve los nombres de sus entidades (producer.displayName,
-//     createdAt, deadline). Las pantallas ya estaban hechas con otros nombres
-//     (ownerName, publishedAt, closesAt). Traducir en un solo lugar evita
-//     tocar todas las páginas y deja claro qué viene de dónde.
-// PREGUNTA PROBABLE: "¿Qué es CORS?"
-//   → El front (puerto 5173) y el back (8080) son "orígenes" distintos. El
-//     navegador bloquea la respuesta salvo que el back la permita. Eso se
-//     configura en WebConfig.addCorsMappings del backend.
-// ============================================================================
 import cover1 from '../assets/covers/cover-1.svg'
 import cover2 from '../assets/covers/cover-2.svg'
 import cover3 from '../assets/covers/cover-3.svg'
@@ -37,11 +6,7 @@ import cover4 from '../assets/covers/cover-4.svg'
 // Dirección del backend de Spring Boot (server.port=8080 en application.properties).
 export const API_URL = 'http://localhost:8080'
 
-// Hace un request al back y devuelve siempre un objeto { ok, status, data }:
-//   ok: true si salió bien (2xx), status: el código HTTP (0 si el back no respondió),
-//   data: el JSON de la respuesta (o null si no vino cuerpo).
-// path: por ejemplo '/api/beats'. method: 'GET' por defecto.
-// body: objeto a mandar como JSON (solo en POST/PUT). token: si hay sesión.
+// Request al back. Devuelve siempre { ok, status, data } (status 0 si el back no respondió).
 export async function apiRequest(path, { method = 'GET', body, token } = {}) {
   const headers = {}
   if (body) headers['Content-Type'] = 'application/json'

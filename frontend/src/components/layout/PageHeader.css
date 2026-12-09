@@ -1,6 +1,4 @@
-/* PARA ESTUDIAR: PageHeader.css
-   Estilos del encabezado de cada página: título grande, bajada y acciones.
-*/
+/* Encabezado de cada página: título, bajada y acciones. */
 .page-header {
   padding-top: var(--space-5);
 }
