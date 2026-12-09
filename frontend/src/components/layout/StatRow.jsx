@@ -11,6 +11,12 @@
 // ============================================================================
 import './StatRow.css'
 
+// La fila se diseñó para números cortos (128, 3, 48), pero también muestra
+// textos: fechas, nombres y premios. En letra grande, "12/10/2026" o "Sesión
+// de estudio" quedan tan anchos que no se distingue dónde termina un dato y
+// empieza el otro, así que los valores de más de 6 caracteres van más chicos.
+const SHORT_LENGTH = 6
+
 // Fila de números grandes con su etiqueta (ej. "128 / beats publicados").
 // Se usa <dl>: cada dato es un par término-valor. El orden visual (número
 // arriba) se logra con CSS, sin romper el orden semántico dt -> dd.
@@ -18,7 +24,10 @@ function StatRow({ stats }) {
   return (
     <dl className="stat-row">
       {stats.map(stat => (
-        <div key={stat.label} className="stat">
+        <div
+          key={stat.label}
+          className={String(stat.value).length > SHORT_LENGTH ? 'stat stat-long' : 'stat'}
+        >
           <dt className="label-caps">{stat.label}</dt>
           <dd>{stat.value}</dd>
         </div>

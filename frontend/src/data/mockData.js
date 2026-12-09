@@ -38,10 +38,17 @@ export const JURY_WEIGHTS = { community: 30, verified: 30, guest: 40 }
 export const PRIZE_POINTS = [500, 300, 150]
 
 // Entregas de los desafíos. votedByMe simula que el usuario actual ya votó.
+// Cada entrega lleva su audioUrl: sin el link, el jurado tendría que votar un
+// beat que no puede escuchar.
 export const submissions = [
-  { id: 1, challengeId: 1, beatTitle: 'Madrugada Fría', producerName: 'Kira Beats', bpm: 150, votedByMe: false },
-  { id: 2, challengeId: 1, beatTitle: 'Calle Oscura', producerName: 'Tomi Loop', bpm: 142, votedByMe: true },
-  { id: 3, challengeId: 1, beatTitle: 'Noche en Palermo', producerName: 'DJ Nova', bpm: 140, votedByMe: false },
+  { id: 1, challengeId: 1, beatTitle: 'Madrugada Fría', producerName: 'Kira Beats', bpm: 150, audioUrl: 'https://soundcloud.com/kirabeats/madrugada-fria', votedByMe: false },
+  { id: 2, challengeId: 1, beatTitle: 'Calle Oscura', producerName: 'Tomi Loop', bpm: 142, audioUrl: 'https://soundcloud.com/tomiloop/calle-oscura', votedByMe: true },
+  { id: 3, challengeId: 1, beatTitle: 'Noche en Palermo', producerName: 'DJ Nova', bpm: 140, audioUrl: 'https://soundcloud.com/djnova/noche-en-palermo', votedByMe: false },
+  // Entregas del desafío 3, que ya cerró. Son las mismas tres que carga
+  // seed-demo.sql (mismos productores y links), las que suman en el Ranking.
+  { id: 4, challengeId: 3, beatTitle: 'Vinilo Rayado', producerName: 'DJ Nova', bpm: 90, audioUrl: 'https://soundcloud.com/djnova/boom-bap-desafio', votedByMe: false },
+  { id: 5, challengeId: 3, beatTitle: 'Esquina y Bandoneón', producerName: 'Kira Beats', bpm: 88, audioUrl: 'https://soundcloud.com/kirabeats/boom-bap-desafio', votedByMe: false },
+  { id: 6, challengeId: 3, beatTitle: 'Río de Plata', producerName: 'Tomi Loop', bpm: 90, audioUrl: 'https://soundcloud.com/tomiloop/boom-bap-desafio', votedByMe: false },
 ]
 
 export const plans = [
