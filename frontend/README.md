@@ -38,7 +38,7 @@ También podés crear una cuenta en `/registro`: queda guardada en la base. El a
 ## Qué se guarda y qué no
 
 - Se guarda en MySQL: cuentas, beats publicados y comentarios.
-- Sigue simulado (en memoria, se pierde con F5): editar/borrar beat, toplines, votos y Premium. Los datos de tarjeta no se guardan nunca.
+- Sigue simulado (en memoria, se pierde con F5): toplines, votos y Premium. Los datos de tarjeta no se guardan nunca.
 - F5 cierra la sesión (el token vive solo en memoria).
 
 Premium y Colaboraciones son solo para cuentas de artista.

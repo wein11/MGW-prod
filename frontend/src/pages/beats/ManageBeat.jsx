@@ -5,7 +5,7 @@ import Button from '../../components/ui/Button'
 import ConfirmDelete from '../../components/ui/ConfirmDelete'
 import FormField from '../../components/ui/FormField'
 import { useApp } from '../../context/AppContext'
-import { fakeRequest } from '../../data/fakeRequest'
+import { apiRequest } from '../../data/api'
 import { GENRES } from '../../data/mockData'
 import { focusFirstError, hasErrors } from '../../utils/form'
 import { isRequired, isValidBpm } from '../../utils/validation'
@@ -13,9 +13,19 @@ import { BPM_ERROR } from './PublishBeatForm'
 
 const GENRE_OPTIONS = GENRES.map(genre => ({ value: genre, label: genre }))
 
+// Arma el mensaje de error según el código HTTP que devolvió el back.
+function errorMessage(status, action) {
+  if (status === 403) return `No podés ${action}: el beat no es tuyo.`
+  if (status === 401) return `Tu sesión venció. Volvé a entrar para ${action}.`
+  if (status === 404) return 'Este beat ya no existe.'
+  return `No se pudo ${action}. Revisá tu conexión y probá de nuevo.`
+}
+
 // Editar y borrar (solo el dueño). Los id llevan "edit-" para no chocar con otros formularios.
+// decide BeatDetailPage). Los id de los campos llevan el prefijo "edit-"
+// para no chocar con otros formularios de la misma página.
 function ManageBeat({ beat }) {
-  const { setBeats, setComments, setToplines } = useApp()
+  const { token, reloadBeats, setToplines } = useApp()
   const navigate = useNavigate()
   // El formulario arranca con los datos actuales del beat.
   const [form, setForm] = useState({
@@ -27,6 +37,8 @@ function ManageBeat({ beat }) {
   const [errors, setErrors] = useState({})
   const [sending, setSending] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [sendError, setSendError] = useState('')
+  const [deleteError, setDeleteError] = useState('')
 
   function setField(key) {
     return value => setForm(current => ({ ...current, [key]: value }))
@@ -44,6 +56,7 @@ function ManageBeat({ beat }) {
     event.preventDefault()
     if (sending) return
     setSaved(false)
+    setSendError('')
     const found = validate()
     setErrors(found)
     if (hasErrors(found)) {
@@ -51,25 +64,40 @@ function ManageBeat({ beat }) {
       return
     }
     setSending(true)
-    await fakeRequest(600)
-    const changes = {
-      title: form['edit-title'].trim(),
-      genre: form['edit-genre'],
-      bpm: Number(form['edit-bpm']),
-      key: form['edit-key'].trim(),
+    // Solo se mandan los campos que se editan: el back (BeatService.update)
+    // cambia los que vienen y deja igual los demás (audioUrl, descripción).
+    const result = await apiRequest(`/api/beats/${beat.id}`, {
+      method: 'PUT',
+      token,
+      body: {
+        title: form['edit-title'].trim(),
+        genre: form['edit-genre'],
+        bpm: Number(form['edit-bpm']),
+        key: form['edit-key'].trim(),
+      },
+    })
+    if (!result.ok) {
+      setSending(false)
+      setSendError(errorMessage(result.status, 'guardar los cambios'))
+      return
     }
-    // map devuelve una lista nueva: React detecta el cambio y vuelve a dibujar.
-    setBeats(current => current.map(item => (item.id === beat.id ? { ...item, ...changes } : item)))
+    // Se vuelve a pedir la lista para mostrar lo que quedó guardado en MySQL.
+    await reloadBeats()
     setSending(false)
     setSaved(true)
   }
 
-  // Al borrar el beat también se borran sus comentarios y toplines, para que
-  // no queden datos sueltos apuntando a un beat que ya no existe.
-  function handleDelete() {
-    setBeats(current => current.filter(item => item.id !== beat.id))
-    setComments(current => current.filter(comment => comment.beatId !== beat.id))
+  async function handleDelete() {
+    setDeleteError('')
+    const result = await apiRequest(`/api/beats/${beat.id}`, { method: 'DELETE', token })
+    if (!result.ok) {
+      setDeleteError(errorMessage(result.status, 'borrar el beat'))
+      return
+    }
+    // Comentarios y toplines guardados en MySQL se borran por ON DELETE
+    // CASCADE. Los toplines del front siguen en memoria: se sacan a mano.
     setToplines(current => current.filter(topline => topline.beatId !== beat.id))
+    await reloadBeats()
     navigate('/beats', { state: { deletedTitle: beat.title } })
   }
 
@@ -124,12 +152,14 @@ function ManageBeat({ beat }) {
               {sending ? 'Enviando…' : 'Guardar cambios'}
             </Button>
             {saved && <Alert kind="success">Los cambios del beat se guardaron.</Alert>}
+            {sendError && <Alert kind="error">{sendError}</Alert>}
           </form>
 
           <div className="manage-delete">
             <h3>Borrar beat</h3>
             <p>Al hacer clic se pide una confirmación antes de borrar.</p>
             <ConfirmDelete label={`"${beat.title}"`} buttonText="Borrar beat" onConfirm={handleDelete} />
+            {deleteError && <Alert kind="error">{deleteError}</Alert>}
           </div>
         </div>
       </div>
