@@ -22,8 +22,6 @@ function errorMessage(status, action) {
 }
 
 // Editar y borrar (solo el dueño). Los id llevan "edit-" para no chocar con otros formularios.
-// decide BeatDetailPage). Los id de los campos llevan el prefijo "edit-"
-// para no chocar con otros formularios de la misma página.
 function ManageBeat({ beat }) {
   const { token, reloadBeats, setToplines } = useApp()
   const navigate = useNavigate()
