@@ -11,8 +11,10 @@
 // COMPONENTES HIJOS: Stepper (indicador de pasos), PlanStep, PaymentStep,
 //   DoneStep. Esta página decide cuál mostrar según `step`.
 // COMUNICACIÓN HIJO → PADRE: PaymentStep recibe onPaid por props. Cuando el
-//   pago sale bien, lo llama con la tarjeta enmascarada; handlePaid sube el
-//   plan (upgradeToPremium del Context), guarda "•••• 1111" y pasa al paso 3.
+//   formulario es válido, lo llama con la tarjeta enmascarada; handlePaid sube
+//   el plan en el back (upgradeToPremium del Context → POST
+//   /api/subscriptions/upgrade), guarda "•••• 1111" y pasa al paso 3. Si el
+//   back falla devuelve false y PaymentStep muestra el error.
 // HEADERS: un objeto con el título de cada paso; el <h1> cambia con el paso.
 // PREGUNTA PROBABLE: "¿Dónde queda guardado el número de tarjeta?"
 //   → En ningún lado: vive en el estado de PaymentStep y se descarta al pasar
@@ -100,10 +102,13 @@ function PremiumPage() {
     )
   }
 
-  function handlePaid(card) {
-    upgradeToPremium()
+  // Devuelve true/false para que PaymentStep sepa si mostrar un error.
+  async function handlePaid(card) {
+    const upgraded = await upgradeToPremium()
+    if (!upgraded) return false
     setMaskedCard(card)
     setStep(3)
+    return true
   }
 
   const header = HEADERS[step]
