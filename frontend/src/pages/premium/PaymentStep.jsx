@@ -11,8 +11,10 @@
 //   (isValidExpiry), CVV de 3 o 4 dígitos, privacidad aceptada.
 // AUTOCOMPLETE (cc-name, cc-number...): le dice al navegador qué dato es cada
 //   campo para ofrecer autocompletar la tarjeta guardada.
-// DATOS SENSIBLES: los datos viven SOLO en este componente. Al terminar se
-//   llama a onPaid(maskCard(numero)) → hacia afuera solo sale "•••• 1111".
+// DATOS SENSIBLES: los datos viven SOLO en este componente: la tarjeta NO se
+//   manda al back (el cobro es simulado). Al terminar se llama a
+//   onPaid(maskCard(numero)) → hacia afuera solo sale "•••• 1111". onPaid
+//   devuelve false si el back no pudo pasar el plan a Premium.
 //   Al pasar al paso 3 este componente se desmonta y React borra su estado.
 // "Volver" (onBack) también descarta lo escrito.
 // ============================================================================
@@ -21,7 +23,6 @@ import Alert from '../../components/ui/Alert'
 import Button from '../../components/ui/Button'
 import FormField from '../../components/ui/FormField'
 import PrivacyConsent from '../../components/ui/PrivacyConsent'
-import { fakeRequest } from '../../data/fakeRequest'
 import { focusFirstError, hasErrors } from '../../utils/form'
 import { formatPrice } from '../../utils/format'
 import {
@@ -66,6 +67,7 @@ function PaymentStep({ onBack, onPaid }) {
   const [accepted, setAccepted] = useState(false)
   const [errors, setErrors] = useState({})
   const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState('')
 
   function setField(key, format = value => value) {
     return value => setForm(current => ({ ...current, [key]: format(value) }))
@@ -104,6 +106,7 @@ function PaymentStep({ onBack, onPaid }) {
   async function handleSubmit(event) {
     event.preventDefault()
     if (sending) return
+    setSendError('')
     const found = validate()
     setErrors(found)
     if (hasErrors(found)) {
@@ -111,8 +114,11 @@ function PaymentStep({ onBack, onPaid }) {
       return
     }
     setSending(true)
-    await fakeRequest(600)
-    onPaid(maskCard(form.cardNumber))
+    const paid = await onPaid(maskCard(form.cardNumber))
+    if (!paid) {
+      setSending(false)
+      setSendError('No se pudo activar Premium. Revisá tu conexión y probá de nuevo.')
+    }
   }
 
   return (
@@ -122,6 +128,7 @@ function PaymentStep({ onBack, onPaid }) {
           {hasErrors(errors) && (
             <Alert kind="error">Revisá los campos marcados antes de pagar.</Alert>
           )}
+          {sendError && <Alert kind="error">{sendError}</Alert>}
           <FormField
             id="cardName"
             label="Nombre en la tarjeta"
