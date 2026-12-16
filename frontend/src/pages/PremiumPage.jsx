@@ -80,10 +80,13 @@ function PremiumPage() {
     )
   }
 
-  function handlePaid(card) {
-    upgradeToPremium()
+  // Devuelve true/false para que PaymentStep sepa si mostrar un error.
+  async function handlePaid(card) {
+    const upgraded = await upgradeToPremium()
+    if (!upgraded) return false
     setMaskedCard(card)
     setStep(3)
+    return true
   }
 
   const header = HEADERS[step]

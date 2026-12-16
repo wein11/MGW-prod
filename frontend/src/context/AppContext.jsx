@@ -31,9 +31,6 @@ export function AppProvider({ children }) {
   // Cuándo vence el token (lo manda el back en el login). Se guarda para no
   // recuperar una sesión vencida al recargar.
   const [expiresAt, setExpiresAt] = useState(() => loadStoredSession()?.expiresAt ?? null)
-  // Premium sigue SIMULADO: se guardan los ids de usuarios que "pagaron" en
-  // esta visita, así si salen y vuelven a entrar siguen siendo Premium.
-  const [premiumIds, setPremiumIds] = useState([])
   // Datos que vienen del backend: arrancan vacíos y se llenan en el useEffect.
   const [beats, setBeats] = useState([])
   const [comments, setComments] = useState([])
@@ -127,13 +124,22 @@ export function AppProvider({ children }) {
     if (result.status === 401) return 'invalid'
     if (!result.ok) return 'error'
     const backUser = result.data.user
-    setToken(result.data.token)
+    const newToken = result.data.token
+    // El plan se le pide al back (GET /api/subscriptions/me) con el token
+    // recién recibido. Solo los artistas tienen plan: a una discográfica el
+    // back le contesta 403, y ahí queda FREE.
+    let plan = 'FREE'
+    if (backUser.role === 'ARTIST') {
+      const subscription = await apiRequest('/api/subscriptions/me', { token: newToken })
+      if (subscription.ok) plan = subscription.data.plan
+    }
+    setToken(newToken)
     setExpiresAt(result.data.expiresAt)
     setUser({
       id: backUser.id,
       name: backUser.displayName,
       role: toFrontRole(backUser.role),
-      plan: premiumIds.includes(backUser.id) ? 'PREMIUM' : 'FREE',
+      plan,
     })
     return 'ok'
   }
@@ -159,11 +165,15 @@ export function AppProvider({ children }) {
     return loggedIn === 'ok' ? 'ok' : 'error'
   }
 
-  // Se llama al terminar el pago simulado de Premium (no pasa por el back).
-  // Cambia el plan en la sesión actual y recuerda el id para la próxima vez.
-  function upgradeToPremium() {
-    setPremiumIds([...premiumIds, user.id])
+  // Pasar a Premium: POST /api/subscriptions/upgrade con el token. El back
+  // "cobra" con su pasarela simulada y guarda el plan PREMIUM en MySQL (así
+  // también se levanta el límite de producciones al publicar beats).
+  // Devuelve true si quedó Premium, false si el back no respondió bien.
+  async function upgradeToPremium() {
+    const result = await apiRequest('/api/subscriptions/upgrade', { method: 'POST', token })
+    if (!result.ok || result.data.plan !== 'PREMIUM') return false
     setUser({ ...user, plan: 'PREMIUM' })
+    return true
   }
 
   // Cerrar sesión: olvida usuario y token; el useEffect de arriba borra localStorage.
@@ -173,14 +183,13 @@ export function AppProvider({ children }) {
     setExpiresAt(null)
   }
 
-  // Todo lo que se publica en el Context. Lo que no está acá (premiumIds,
-  // loadRanking) queda privado: solo se usa adentro de este archivo.
+  // Todo lo que se publica en el Context. Lo que no está acá (loadRanking)
+  // queda privado: solo se usa adentro de este archivo.
   const value = {
     user, token, login, register, upgradeToPremium, logout,
-    // setBeats/setComments siguen publicados para ManageBeat (editar/borrar),
-    // que sigue simulado: cambia la pantalla pero no la base.
-    beats, setBeats, reloadBeats,
-    comments, setComments, loadComments,
+    // Después de publicar, editar o borrar se llama a reloadBeats() y se relee de MySQL.
+    beats, reloadBeats,
+    comments, loadComments,
     challenges, reloadChallenges, ranking,
     loading, loadError,
     toplines, setToplines,
