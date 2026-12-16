@@ -4,7 +4,6 @@ import Alert from '../../components/ui/Alert'
 import Button from '../../components/ui/Button'
 import FormField from '../../components/ui/FormField'
 import PrivacyConsent from '../../components/ui/PrivacyConsent'
-import { fakeRequest } from '../../data/fakeRequest'
 import { focusFirstError, hasErrors } from '../../utils/form'
 import { formatPrice } from '../../utils/format'
 import {
@@ -44,6 +43,7 @@ function PaymentStep({ onBack, onPaid }) {
   const [accepted, setAccepted] = useState(false)
   const [errors, setErrors] = useState({})
   const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState('')
 
   function setField(key, format = value => value) {
     return value => setForm(current => ({ ...current, [key]: format(value) }))
@@ -82,6 +82,7 @@ function PaymentStep({ onBack, onPaid }) {
   async function handleSubmit(event) {
     event.preventDefault()
     if (sending) return
+    setSendError('')
     const found = validate()
     setErrors(found)
     if (hasErrors(found)) {
@@ -89,8 +90,11 @@ function PaymentStep({ onBack, onPaid }) {
       return
     }
     setSending(true)
-    await fakeRequest(600)
-    onPaid(maskCard(form.cardNumber))
+    const paid = await onPaid(maskCard(form.cardNumber))
+    if (!paid) {
+      setSending(false)
+      setSendError('No se pudo activar Premium. Revisá tu conexión y probá de nuevo.')
+    }
   }
 
   return (
@@ -100,6 +104,7 @@ function PaymentStep({ onBack, onPaid }) {
           {hasErrors(errors) && (
             <Alert kind="error">Revisá los campos marcados antes de pagar.</Alert>
           )}
+          {sendError && <Alert kind="error">{sendError}</Alert>}
           <FormField
             id="cardName"
             label="Nombre en la tarjeta"

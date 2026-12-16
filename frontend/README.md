@@ -1,6 +1,6 @@
 # MGW Prod: frontend (React + Vite)
 
-Frontend conectado al backend de Spring Boot (`http://localhost:8080`). Sesión, beats, comentarios, desafíos y ranking salen de MySQL; toplines, votos y Premium siguen simulados. Explicación completa en `docs/CONEXION-FRONT-BACK.md`.
+Frontend conectado al backend de Spring Boot (`http://localhost:8080`). Sesión, beats, comentarios, desafíos, ranking y el plan Premium salen de MySQL; toplines y votos siguen simulados. Explicación completa en `docs/CONEXION-FRONT-BACK.md`.
 
 ## Cómo correrlo (back + base + front)
 
@@ -38,7 +38,7 @@ También podés crear una cuenta en `/registro`: queda guardada en la base. El a
 ## Qué se guarda y qué no
 
 - Se guarda en MySQL: cuentas, beats publicados y comentarios.
-- Sigue simulado (en memoria, se pierde con F5): toplines, votos y Premium. Los datos de tarjeta no se guardan nunca.
+- Sigue simulado (en memoria, se pierde con F5): toplines y votos. El pago de Premium es simulado: el back cambia el plan, pero los datos de tarjeta no se mandan ni se guardan nunca.
 - F5 cierra la sesión (el token vive solo en memoria).
 
 Premium y Colaboraciones son solo para cuentas de artista.

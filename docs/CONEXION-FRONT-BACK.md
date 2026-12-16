@@ -19,7 +19,8 @@ Documento para estudiar y defender la conexión del frontend (React) con el back
 | Crear desafío (solo discográfica) | Sí (con token) | `POST /api/challenges` |
 | Recuperar contraseña | Sí (código simulado en la consola) | `POST /api/auth/forgot-password` + `POST /api/auth/reset-password?code=` |
 | Ranking | Sí, solo lectura | `GET /api/ranking` + `GET /api/users/{id}` |
-| Toplines, votar, Premium, Contacto | **No**, siguen simulados | — |
+| Pasar a Premium (solo artistas) | Sí (con token). La tarjeta no se manda: el cobro lo simula el back | `POST /api/subscriptions/upgrade` + `GET /api/subscriptions/me` al iniciar sesión |
+| Toplines, votar, Contacto | **No**, siguen simulados | — |
 
 Lo simulado se ve y funciona igual, pero no se guarda en la base: con F5 vuelve a como estaba.
 
@@ -132,7 +133,7 @@ cargados en `schema.sql` y el back rechaza `ADMIN` en el registro (403).
    array se ejecutaría en cada render y haría requests infinitos.
 9. **¿Qué cambió en la base?** La columna `description` en `beats` (`ALTER TABLE beats ADD COLUMN
    description TEXT;` si ya tenían la base creada) y el script `seed-demo.sql` con los datos de demo.
-10. **¿Qué quedó sin conectar y por qué?** Toplines, votos, Premium y Contacto.
+10. **¿Qué quedó sin conectar y por qué?** Toplines, votos y Contacto.
     Se priorizó el recorrido principal (sesión, lectura y escritura) para la presentación.
 
 ## 7. Correcciones del profesor (29/11)
