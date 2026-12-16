@@ -11,13 +11,15 @@ Documento para estudiar y defender la conexión del frontend (React) con el back
 | Iniciar sesión | Sí (devuelve token) | `POST /api/auth/login` |
 | Listado y detalle de beats | Sí | `GET /api/beats` |
 | Publicar beat | Sí (con token) | `POST /api/beats` |
+| Editar beat (solo el dueño) | Sí (con token) | `PUT /api/beats/{id}` |
+| Borrar beat (solo el dueño) | Sí (con token) | `DELETE /api/beats/{id}` |
 | Ver comentarios de un beat | Sí | `GET /api/beats/{id}/comments` |
 | Comentar | Sí (con token) | `POST /api/beats/{id}/comments` |
 | Desafíos (lista) | Sí | `GET /api/challenges` |
 | Crear desafío (solo discográfica) | Sí (con token) | `POST /api/challenges` |
 | Recuperar contraseña | Sí (código simulado en la consola) | `POST /api/auth/forgot-password` + `POST /api/auth/reset-password?code=` |
 | Ranking | Sí, solo lectura | `GET /api/ranking` + `GET /api/users/{id}` |
-| Editar / borrar beat, toplines, votar, Premium, Contacto | **No**, siguen simulados | — |
+| Toplines, votar, Premium, Contacto | **No**, siguen simulados | — |
 
 Lo simulado se ve y funciona igual, pero no se guarda en la base: con F5 vuelve a como estaba.
 
@@ -123,13 +125,14 @@ cargados en `schema.sql` y el back rechaza `ADMIN` en el registro (403).
    la página, y el código queda en orden de lectura.
 6. **¿Qué devuelve el login?** La entidad `Session` en JSON: `token`, `expiresAt` y el `user` (sin la
    contraseña, que tiene `@JsonIgnore`).
-7. **¿Qué códigos HTTP manejan?** 200/201 éxito; 400 datos inválidos; 401 sin sesión o credenciales
-   malas; 403 sin permiso (rol o límite); 409 email repetido en el registro.
+7. **¿Qué códigos HTTP manejan?** 200/201 éxito; 204 borrado sin cuerpo; 400 datos inválidos; 401
+   sin sesión o credenciales malas; 403 sin permiso (rol, límite o beat ajeno); 404 no existe; 409
+   email repetido en el registro.
 8. **¿Por qué `useEffect` con `[]`?** Para pedir los datos una sola vez al montar la app; sin el
    array se ejecutaría en cada render y haría requests infinitos.
 9. **¿Qué cambió en la base?** La columna `description` en `beats` (`ALTER TABLE beats ADD COLUMN
    description TEXT;` si ya tenían la base creada) y el script `seed-demo.sql` con los datos de demo.
-10. **¿Qué quedó sin conectar y por qué?** Toplines, votos, Premium, Contacto y editar/borrar beat.
+10. **¿Qué quedó sin conectar y por qué?** Toplines, votos, Premium y Contacto.
     Se priorizó el recorrido principal (sesión, lectura y escritura) para la presentación.
 
 ## 7. Correcciones del profesor (29/11)

@@ -254,10 +254,10 @@ export function AppProvider({ children }) {
   // loadRanking) queda privado: solo se usa adentro de este archivo.
   const value = {
     user, token, login, register, upgradeToPremium, logout,
-    // setBeats/setComments siguen publicados para ManageBeat (editar/borrar),
-    // que sigue simulado: cambia la pantalla pero no la base.
-    beats, setBeats, reloadBeats,
-    comments, setComments, loadComments,
+    // Beats y comentarios no se cambian a mano desde las páginas: después de
+    // publicar, editar o borrar se llama a reloadBeats() y se relee de MySQL.
+    beats, reloadBeats,
+    comments, loadComments,
     challenges, reloadChallenges, ranking,
     loading, loadError,
     toplines, setToplines,
