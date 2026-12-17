@@ -2,14 +2,14 @@
 // PARA ESTUDIAR: mockData.js (los datos simulados)
 // ----------------------------------------------------------------------------
 // QUÉ ES: los datos que SIGUEN simulados después de conectar el backend:
-//   toplines, entregas de desafíos (votación), planes de Premium y constantes.
-//   Usuarios, beats, comentarios, desafíos y ranking ya NO están acá: vienen
+//   toplines, planes de Premium y constantes.
+//   Usuarios, beats, comentarios, desafíos, entregas y ranking ya NO están acá: vienen
 //   de la base de datos (ver data/api.js y docs/db/seed-demo.sql).
 // POR QUÉ QUEDAN SIMULADOS: para la presentación se conectó el recorrido
-//   principal (sesión, beats, comentarios, desafíos y ranking). Lo demás sigue
+//   principal (sesión, beats, comentarios, desafíos, entregas y ranking). Lo demás sigue
 //   funcionando en memoria: se ve igual pero no se guarda en la base.
-// QUIÉN LOS USA: AppContext copia toplines y submissions a useState (cambian
-//   cuando el usuario sube un topline o vota). Los planes y las constantes se
+// QUIÉN LOS USA: AppContext copia toplines a useState (cambian cuando el
+//   usuario sube un topline). Los planes y las constantes se
 //   importan directo.
 // CONSTANTES EN MAYÚSCULA (GENRES, TOPLINE_STATUS, JURY_WEIGHTS...): valores
 //   fijos que se usan en varias pantallas. Están en un solo lugar para no
@@ -36,20 +36,6 @@ export const toplines = [
 // Jurado mixto de cada desafío y puntos que se reparten al cerrar.
 export const JURY_WEIGHTS = { community: 30, verified: 30, guest: 40 }
 export const PRIZE_POINTS = [500, 300, 150]
-
-// Entregas de los desafíos. votedByMe simula que el usuario actual ya votó.
-// Cada entrega lleva su audioUrl: sin el link, el jurado tendría que votar un
-// beat que no puede escuchar.
-export const submissions = [
-  { id: 1, challengeId: 1, beatTitle: 'Madrugada Fría', producerName: 'Kira Beats', bpm: 150, audioUrl: 'https://soundcloud.com/kirabeats/madrugada-fria', votedByMe: false },
-  { id: 2, challengeId: 1, beatTitle: 'Calle Oscura', producerName: 'Tomi Loop', bpm: 142, audioUrl: 'https://soundcloud.com/tomiloop/calle-oscura', votedByMe: true },
-  { id: 3, challengeId: 1, beatTitle: 'Noche en Palermo', producerName: 'DJ Nova', bpm: 140, audioUrl: 'https://soundcloud.com/djnova/noche-en-palermo', votedByMe: false },
-  // Entregas del desafío 3, que ya cerró. Son las mismas tres que carga
-  // seed-demo.sql (mismos productores y links), las que suman en el Ranking.
-  { id: 4, challengeId: 3, beatTitle: 'Vinilo Rayado', producerName: 'DJ Nova', bpm: 90, audioUrl: 'https://soundcloud.com/djnova/boom-bap-desafio', votedByMe: false },
-  { id: 5, challengeId: 3, beatTitle: 'Esquina y Bandoneón', producerName: 'Kira Beats', bpm: 88, audioUrl: 'https://soundcloud.com/kirabeats/boom-bap-desafio', votedByMe: false },
-  { id: 6, challengeId: 3, beatTitle: 'Río de Plata', producerName: 'Tomi Loop', bpm: 90, audioUrl: 'https://soundcloud.com/tomiloop/boom-bap-desafio', votedByMe: false },
-]
 
 export const plans = [
   {
