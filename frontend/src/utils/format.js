@@ -30,12 +30,3 @@ export function formatPrice(amount) {
 export function plural(count, singular, pluralWord = `${singular}s`) {
   return `${count} ${count === 1 ? singular : pluralWord}`
 }
-
-// Fecha de hoy en ISO, para lo que se crea durante la demo.
-// padStart(2, '0') convierte 5 en '05' para que quede '2026-05-03'.
-export function todayIso() {
-  const now = new Date()
-  const month = String(now.getMonth() + 1).padStart(2, '0') // getMonth() va de 0 a 11
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${now.getFullYear()}-${month}-${day}`
-}

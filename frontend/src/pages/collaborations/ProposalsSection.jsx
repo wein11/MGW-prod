@@ -8,8 +8,11 @@
 //   useState `statusFilter`; `visible` se calcula con .filter().
 //   Si el filtro deja todo vacío → EmptyState "No hay propuestas con ese estado".
 // ACCIONES:
-//   - changeStatus: cambia el estado con setToplines(current => current.map(...)).
-//   - remove: saca la propuesta con .filter().
+//   - changeStatus: PUT /api/collaborations/{id}?status=ACCEPTED|REJECTED.
+//   - remove: DELETE /api/collaborations/{id}. El dueño del beat no puede
+//     borrar el topline de otro (el back da 403), pero sí dar de baja la
+//     colaboración; un topline sin colaboración ya no se muestra.
+//   - Después de cada una se relee de MySQL con reloadToplines().
 //   - Cada una deja un mensaje en `message` (Alert con role="status").
 // TEXTO OCULTO: <span className="visually-hidden"> propuesta de Kira</span>
 //   hace que el lector diga "Aceptar propuesta de Kira" y no solo "Aceptar"
@@ -24,6 +27,7 @@ import EmptyState from '../../components/ui/EmptyState'
 import FormField from '../../components/ui/FormField'
 import StatusBadge from '../../components/ui/StatusBadge'
 import { useApp } from '../../context/AppContext'
+import { actionErrorMessage, apiRequest } from '../../data/api'
 import { TOPLINE_STATUS } from '../../data/mockData'
 import { formatDate, plural } from '../../utils/format'
 
@@ -39,11 +43,13 @@ import { formatDate, plural } from '../../utils/format'
 // destruye nada que el dueño haya hecho; "Borrar topline" sí pregunta, porque
 // deshace una colaboración que ya estaba aceptada.
 function ProposalsSection({ myBeats }) {
-  const { toplines, setToplines } = useApp()
+  const { token, toplines, reloadToplines } = useApp()
   const [statusFilter, setStatusFilter] = useState('ALL')
   // Mensaje de confirmación de la última acción. Se muestra con <Alert>, que
   // tiene role="status": el lector de pantalla lo lee solo.
   const [message, setMessage] = useState('')
+  // Error del back en la última acción ('' = sin error).
+  const [actionError, setActionError] = useState('')
 
   const myBeatIds = myBeats.map(beat => beat.id)
   const received = toplines.filter(topline => myBeatIds.includes(topline.beatId))
@@ -55,16 +61,37 @@ function ProposalsSection({ myBeats }) {
     .map(beat => ({ beat, items: visible.filter(topline => topline.beatId === beat.id) }))
     .filter(group => group.items.length > 0)
 
-  function changeStatus(topline, status) {
-    setToplines(current =>
-      current.map(item => (item.id === topline.id ? { ...item, status } : item))
-    )
+  // Decidir = cambiar el estado de la colaboración (no del topline).
+  async function changeStatus(topline, status) {
+    setMessage('')
+    setActionError('')
+    const result = await apiRequest(`/api/collaborations/${topline.collaborationId}?status=${status}`, {
+      method: 'PUT',
+      token,
+    })
+    if (!result.ok) {
+      setActionError(actionErrorMessage(result.status, 'decidir esta propuesta'))
+      return
+    }
+    await reloadToplines()
     const action = status === TOPLINE_STATUS.ACCEPTED ? 'Aceptaste' : 'Rechazaste'
     setMessage(`${action} la propuesta de ${topline.artistName}.`)
   }
 
-  function remove(topline) {
-    setToplines(current => current.filter(item => item.id !== topline.id))
+  // Quitar la propuesta = borrar la colaboración. El topline queda en la base,
+  // pero sin colaboración ya no aparece en ninguna bandeja.
+  async function remove(topline) {
+    setMessage('')
+    setActionError('')
+    const result = await apiRequest(`/api/collaborations/${topline.collaborationId}`, {
+      method: 'DELETE',
+      token,
+    })
+    if (!result.ok) {
+      setActionError(actionErrorMessage(result.status, 'quitar la propuesta'))
+      return
+    }
+    await reloadToplines()
     setMessage(`Quitaste la propuesta de ${topline.artistName}.`)
   }
 
@@ -77,6 +104,7 @@ function ProposalsSection({ myBeats }) {
         </div>
 
         {message && <Alert kind="success">{message}</Alert>}
+        {actionError && <Alert kind="error">{actionError}</Alert>}
 
         <div className="collab-filter">
           <FormField

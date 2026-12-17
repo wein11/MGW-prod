@@ -8,9 +8,10 @@
 //   {editingId === topline.id && <form>...}.
 //   draftUrl guarda lo que se va escribiendo, sin tocar el dato real hasta
 //   "Guardar". "Cancelar" descarta el borrador.
-// GUARDAR: valida https, muestra "Enviando…", actualiza el Context y deja el
-//   mensaje "El link se actualizó.".
-// BORRAR: ConfirmDelete + mensaje "Borraste tu topline para ...".
+// GUARDAR: valida https, muestra "Enviando…", manda PUT /api/toplines/{id}
+//   con el link nuevo, relee los toplines y deja el mensaje "El link se actualizó.".
+// BORRAR: ConfirmDelete → DELETE /api/toplines/{id} (la colaboración se borra
+//   sola por ON DELETE CASCADE) + mensaje "Borraste tu topline para ...".
 // beatsById: un objeto { id: beat } que arma la página padre para buscar el
 //   título del beat rápido sin recorrer el array cada vez.
 // ============================================================================
@@ -22,7 +23,7 @@ import ConfirmDelete from '../../components/ui/ConfirmDelete'
 import FormField from '../../components/ui/FormField'
 import StatusBadge from '../../components/ui/StatusBadge'
 import { useApp } from '../../context/AppContext'
-import { fakeRequest } from '../../data/fakeRequest'
+import { actionErrorMessage, apiRequest } from '../../data/api'
 import { formatDate, plural } from '../../utils/format'
 import { focusFirstError, hasErrors } from '../../utils/form'
 import { isValidHttpsUrl } from '../../utils/validation'
@@ -31,7 +32,7 @@ import { isValidHttpsUrl } from '../../utils/validation'
 // (se edita en la misma fila, sin cambiar de pantalla, porque es un cambio
 // de un solo campo) o borrarlo.
 function MyToplinesSection({ myToplines, beatsById }) {
-  const { setToplines } = useApp()
+  const { token, reloadToplines } = useApp()
   // Id del topline que se está editando: solo uno a la vez.
   const [editingId, setEditingId] = useState(null)
   const [draftUrl, setDraftUrl] = useState('')
@@ -40,6 +41,8 @@ function MyToplinesSection({ myToplines, beatsById }) {
   // Mensaje de confirmación de la última acción. Se muestra con <Alert>, que
   // tiene role="status": el lector de pantalla lo lee solo.
   const [message, setMessage] = useState('')
+  // Error del back en la última acción ('' = sin error).
+  const [actionError, setActionError] = useState('')
 
   function startEditing(topline) {
     setEditingId(topline.id)
@@ -68,19 +71,33 @@ function MyToplinesSection({ myToplines, beatsById }) {
     }
 
     setSaving(true)
-    await fakeRequest(600)
-    setToplines(current =>
-      current.map(topline =>
-        topline.id === toplineId ? { ...topline, audioUrl: draftUrl.trim() } : topline
-      )
-    )
+    setActionError('')
+    // PUT parcial: el back solo cambia el link (lo único editable de un topline).
+    const result = await apiRequest(`/api/toplines/${toplineId}`, {
+      method: 'PUT',
+      token,
+      body: { audioUrl: draftUrl.trim() },
+    })
+    if (!result.ok) {
+      setSaving(false)
+      setActionError(actionErrorMessage(result.status, 'guardar el link'))
+      return
+    }
+    await reloadToplines()
     setSaving(false)
     setEditingId(null)
     setMessage('El link se actualizó.')
   }
 
-  function remove(toplineId, beatTitle) {
-    setToplines(current => current.filter(topline => topline.id !== toplineId))
+  async function remove(toplineId, beatTitle) {
+    setMessage('')
+    setActionError('')
+    const result = await apiRequest(`/api/toplines/${toplineId}`, { method: 'DELETE', token })
+    if (!result.ok) {
+      setActionError(actionErrorMessage(result.status, 'borrar el topline'))
+      return
+    }
+    await reloadToplines()
     setMessage(`Borraste tu topline para "${beatTitle}".`)
   }
 
@@ -93,6 +110,7 @@ function MyToplinesSection({ myToplines, beatsById }) {
         </div>
 
         {message && <Alert kind="success">{message}</Alert>}
+        {actionError && <Alert kind="error">{actionError}</Alert>}
 
         {myToplines.length === 0 ? (
           <p>
