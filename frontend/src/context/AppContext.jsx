@@ -1,9 +1,8 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { apiRequest, toBackRole, toBeat, toChallenge, toComment, toFrontRole, toSubmission } from '../data/api'
-import * as mock from '../data/mockData'
+import { apiRequest, toBackRole, toBeat, toChallenge, toComment, toFrontRole, toSubmission, toTopline } from '../data/api'
 
-// Estado compartido: sesión y datos. Beats, comentarios, desafíos, entregas y
-// ranking vienen del back; toplines y votos siguen simulados en memoria.
+// Estado compartido: sesión y datos. Beats, comentarios, desafíos, entregas,
+// toplines y ranking vienen del back; los votos siguen simulados en memoria.
 const AppContext = createContext(null)
 
 // Clave con la que se guarda la sesión en localStorage.
@@ -42,8 +41,8 @@ export function AppProvider({ children }) {
   const [loading, setLoading] = useState(true)
   // Mensaje para mostrar si el back no respondió ('' = sin error).
   const [loadError, setLoadError] = useState('')
-  // Datos que siguen simulados (no se conectaron en esta entrega).
-  const [toplines, setToplines] = useState(mock.toplines)
+  // Toplines ya juntados con el estado de su colaboración (ver toTopline).
+  const [toplines, setToplines] = useState([])
 
   // Trae los comentarios de un beat y reemplaza solo los de ese beat.
   async function loadComments(beatId) {
@@ -98,6 +97,24 @@ export function AppProvider({ children }) {
     })
   }
 
+  // Pide los toplines y las colaboraciones (dos tablas en el back) y los junta
+  // con toTopline. Se usa al abrir la app y después de subir, editar, borrar,
+  // aceptar o rechazar. Un topline sin colaboración (el dueño del beat quitó
+  // la propuesta) no se muestra. Devuelve true/false como reloadBeats.
+  async function reloadToplines() {
+    // Promise.all: los dos pedidos salen a la vez y se espera a que lleguen ambos.
+    const [toplinesResult, collaborationsResult] = await Promise.all([
+      apiRequest('/api/toplines'),
+      apiRequest('/api/collaborations'),
+    ])
+    if (!toplinesResult.ok || !collaborationsResult.ok) return false
+    const list = toplinesResult.data
+      .map(topline => toTopline(topline, collaborationsResult.data))
+      .filter(topline => topline.status !== null)
+    setToplines(list)
+    return true
+  }
+
   // Pide la lista de desafíos. Se usa al abrir la app y después de que una
   // discográfica crea uno nuevo (CreateChallengeForm). Después trae las
   // entregas de cada uno, porque las tarjetas muestran cuántas tiene.
@@ -130,7 +147,7 @@ export function AppProvider({ children }) {
       if (!beatsOk) {
         setLoadError('No se pudo conectar con el servidor. Revisá que el backend esté corriendo en el puerto 8080.')
       }
-      await Promise.all([reloadChallenges(), loadRanking()])
+      await Promise.all([reloadChallenges(), reloadToplines(), loadRanking()])
       setLoading(false)
     }
     loadAll()
@@ -228,7 +245,7 @@ export function AppProvider({ children }) {
     comments, loadComments,
     challenges, reloadChallenges, ranking,
     loading, loadError,
-    toplines, setToplines,
+    toplines, reloadToplines,
     // setSubmissions queda solo para marcar votos (simulados) en memoria.
     submissions: submissions.map(withBeatData), setSubmissions, loadSubmissions,
   }

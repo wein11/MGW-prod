@@ -23,7 +23,7 @@ function errorMessage(status, action) {
 
 // Editar y borrar (solo el dueño). Los id llevan "edit-" para no chocar con otros formularios.
 function ManageBeat({ beat }) {
-  const { token, reloadBeats, setToplines } = useApp()
+  const { token, reloadBeats, reloadToplines } = useApp()
   const navigate = useNavigate()
   // El formulario arranca con los datos actuales del beat.
   const [form, setForm] = useState({
@@ -92,10 +92,9 @@ function ManageBeat({ beat }) {
       setDeleteError(errorMessage(result.status, 'borrar el beat'))
       return
     }
-    // Comentarios y toplines guardados en MySQL se borran por ON DELETE
-    // CASCADE. Los toplines del front siguen en memoria: se sacan a mano.
-    setToplines(current => current.filter(topline => topline.beatId !== beat.id))
-    await reloadBeats()
+    // Comentarios, toplines y sus colaboraciones se borran en MySQL por ON
+    // DELETE CASCADE. Se releen beats y toplines para que el front lo refleje.
+    await Promise.all([reloadBeats(), reloadToplines()])
     navigate('/beats', { state: { deletedTitle: beat.title } })
   }
 
