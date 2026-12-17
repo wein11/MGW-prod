@@ -46,6 +46,15 @@ public class ToplineService {
         return user != null && user.getRole() == Role.ARTIST;
     }
 
+    // El controller la usa para devolver 403: un topline es una propuesta de
+    // colaboración a OTRO productor, no tiene sentido subirlo a un beat propio.
+    // Si el beat no existe devuelve false, y el 404 lo resuelve create.
+    @Transactional(readOnly = true)
+    public boolean isOwnBeat(Long beatId, Long userId) {
+        Beat beat = beatRepository.findById(beatId).orElse(null);
+        return beat != null && beat.getProducerId().equals(userId);
+    }
+
     // El controller la usa para devolver 403 antes de crear.
     // No puede ser readOnly, por la misma razón que en BeatService: por dentro puede
     // terminar creando la suscripción del usuario si todavía no tenía una.

@@ -148,4 +148,22 @@ class ToplineControllerTest {
         mockMvc.perform(delete("/api/toplines/1"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void createToplineReturns403WhenBeatIsOwn() throws Exception {
+        Beat beat = new Beat();
+        beat.setId(2L);
+        Topline request = new Topline();
+        request.setBeat(beat);
+        request.setAudioUrl("https://soundcloud.com/example/topline");
+
+        when(toplineService.isArtist(1L)).thenReturn(true);
+        when(toplineService.isOwnBeat(2L, 1L)).thenReturn(true);
+
+        mockMvc.perform(post("/api/toplines")
+                        .requestAttr("userId", 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden());
+    }
 }

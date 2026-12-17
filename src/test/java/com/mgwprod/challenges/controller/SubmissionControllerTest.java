@@ -91,6 +91,27 @@ class SubmissionControllerTest {
     }
 
     @Test
+    void createSubmissionReturns409WhenAlreadySubmitted() throws Exception {
+        Submission request = new Submission();
+        request.setAudioUrl("https://soundcloud.com/example/submission");
+
+        Challenge challenge = new Challenge();
+        challenge.setId(1L);
+        challenge.setDeadline(Instant.now().plusSeconds(3600));
+
+        when(submissionService.isArtist(2L)).thenReturn(true);
+        when(submissionService.getChallenge(1L)).thenReturn(challenge);
+        when(submissionService.isPastDeadline(challenge)).thenReturn(false);
+        when(submissionService.alreadySubmitted(1L, 2L)).thenReturn(true);
+
+        mockMvc.perform(post("/api/challenges/1/submissions")
+                        .requestAttr("userId", 2L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
     void listSubmissionsReturns200() throws Exception {
         Challenge challenge = new Challenge();
         challenge.setId(1L);

@@ -7,17 +7,20 @@ import EmptyState from '../../components/ui/EmptyState'
 import FormField from '../../components/ui/FormField'
 import StatusBadge from '../../components/ui/StatusBadge'
 import { useApp } from '../../context/AppContext'
+import { actionErrorMessage, apiRequest } from '../../data/api'
 import { TOPLINE_STATUS } from '../../data/mockData'
 import { formatDate, plural } from '../../utils/format'
 
 // Propuestas a mis beats, agrupadas por beat. Pendiente: aceptar, rechazar o quitar;
 // aceptada: borrar topline (con confirmación); rechazada: quitar.
 function ProposalsSection({ myBeats }) {
-  const { toplines, setToplines } = useApp()
+  const { token, toplines, reloadToplines } = useApp()
   const [statusFilter, setStatusFilter] = useState('ALL')
   // Mensaje de confirmación de la última acción. Se muestra con <Alert>, que
   // tiene role="status": el lector de pantalla lo lee solo.
   const [message, setMessage] = useState('')
+  // Error del back en la última acción ('' = sin error).
+  const [actionError, setActionError] = useState('')
 
   const myBeatIds = myBeats.map(beat => beat.id)
   const received = toplines.filter(topline => myBeatIds.includes(topline.beatId))
@@ -29,16 +32,37 @@ function ProposalsSection({ myBeats }) {
     .map(beat => ({ beat, items: visible.filter(topline => topline.beatId === beat.id) }))
     .filter(group => group.items.length > 0)
 
-  function changeStatus(topline, status) {
-    setToplines(current =>
-      current.map(item => (item.id === topline.id ? { ...item, status } : item))
-    )
+  // Decidir = cambiar el estado de la colaboración (no del topline).
+  async function changeStatus(topline, status) {
+    setMessage('')
+    setActionError('')
+    const result = await apiRequest(`/api/collaborations/${topline.collaborationId}?status=${status}`, {
+      method: 'PUT',
+      token,
+    })
+    if (!result.ok) {
+      setActionError(actionErrorMessage(result.status, 'decidir esta propuesta'))
+      return
+    }
+    await reloadToplines()
     const action = status === TOPLINE_STATUS.ACCEPTED ? 'Aceptaste' : 'Rechazaste'
     setMessage(`${action} la propuesta de ${topline.artistName}.`)
   }
 
-  function remove(topline) {
-    setToplines(current => current.filter(item => item.id !== topline.id))
+  // Quitar la propuesta = borrar la colaboración. El topline queda en la base,
+  // pero sin colaboración ya no aparece en ninguna bandeja.
+  async function remove(topline) {
+    setMessage('')
+    setActionError('')
+    const result = await apiRequest(`/api/collaborations/${topline.collaborationId}`, {
+      method: 'DELETE',
+      token,
+    })
+    if (!result.ok) {
+      setActionError(actionErrorMessage(result.status, 'quitar la propuesta'))
+      return
+    }
+    await reloadToplines()
     setMessage(`Quitaste la propuesta de ${topline.artistName}.`)
   }
 
@@ -51,6 +75,7 @@ function ProposalsSection({ myBeats }) {
         </div>
 
         {message && <Alert kind="success">{message}</Alert>}
+        {actionError && <Alert kind="error">{actionError}</Alert>}
 
         <div className="collab-filter">
           <FormField

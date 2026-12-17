@@ -28,6 +28,7 @@ public class ToplineController {
         this.toplineService = toplineService;
     }
 
+    // Orden: 401 -> 400 (campos) -> 403 (rol) -> 403 (beat propio) -> 403 (límite) -> 404.
     // El 404 acá viene después de los chequeos de rol/límite, porque recién adentro
     // de toplineService.create se termina de confirmar si el beat existe.
     @PostMapping
@@ -43,6 +44,9 @@ public class ToplineController {
             return ResponseEntity.badRequest().body(null);
         }
         if (!toplineService.isArtist(userId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(null);
+        }
+        if (toplineService.isOwnBeat(topline.getBeat().getId(), userId)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(null);
         }
         if (toplineService.isAtProductionLimit(userId)) {

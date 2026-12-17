@@ -1,5 +1,7 @@
 package com.mgwprod.challenges.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.mgwprod.users.model.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -38,6 +40,15 @@ public class Submission {
     // Lo setea el service a partir del userId autenticado.
     @Column(name = "producer_id", nullable = false)
     private Long producerId;
+
+    // El mismo producer_id, pero como relación hacia User para que el JSON traiga
+    // el nombre de quien entregó. Igual que en Beat: insertable/updatable = false
+    // porque la columna ya la escribe producerId; esta relación solo se LEE.
+    // @JsonIgnoreProperties: las entregas se listan sin login, así que se oculta el email.
+    @ManyToOne
+    @JoinColumn(name = "producer_id", insertable = false, updatable = false)
+    @JsonIgnoreProperties({"email"})
+    private User producer;
 
     @Column(name = "audio_url", nullable = false)
     private String audioUrl;

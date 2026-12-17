@@ -56,7 +56,8 @@ function CollaborationsPage() {
   const myBeatIds = myBeats.map(beat => beat.id)
   const received = toplines.filter(topline => myBeatIds.includes(topline.beatId))
   const pending = received.filter(topline => topline.status === TOPLINE_STATUS.PENDING)
-  const myToplines = toplines.filter(topline => topline.artistName === user.name)
+  // Por id y no por nombre: dos personas pueden llamarse igual.
+  const myToplines = toplines.filter(topline => topline.artistId === user.id)
 
   // Mapa id -> beat, para que "Mis toplines" pueda nombrar el beat de cada fila
   // sin recorrer la lista entera cada vez.
