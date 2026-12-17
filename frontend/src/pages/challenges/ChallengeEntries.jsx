@@ -25,7 +25,7 @@ function ChallengeEntries({ challenge }) {
   // Quién puede votar qué. El backend real lo vuelve a controlar; acá es para
   // no ofrecer un botón que después rebota.
   function canVote(submission) {
-    return canVoteHere && Boolean(user) && !submission.votedByMe && submission.producerName !== user.name
+    return canVoteHere && Boolean(user) && !submission.votedByMe && submission.producerId !== user.id
   }
 
   const votableOptions = entries.filter(canVote).map(submission => ({
@@ -48,7 +48,7 @@ function ChallengeEntries({ challenge }) {
   // Texto de la derecha de cada entrega: o se puede votar, o se explica por qué no.
   function entryAction(submission) {
     if (!canVoteHere) return null
-    if (submission.producerName === user?.name) return <span className="beat-meta">Es tu entrega</span>
+    if (submission.producerId === user?.id) return <span className="beat-meta">Es tu entrega</span>
     if (submission.votedByMe) return <span className="beat-meta">Ya votaste</span>
     if (!user) {
       return <Link to="/login">Entrá para votar</Link>
@@ -80,7 +80,7 @@ function ChallengeEntries({ challenge }) {
                     <p className="beat-meta">por {submission.producerName}</p>
                   </div>
                   <div className="topline-actions">
-                    <span className="beat-meta">{submission.bpm} BPM</span>
+                    {submission.bpm && <span className="beat-meta">{submission.bpm} BPM</span>}
                     {submission.audioUrl && (
                       <a href={submission.audioUrl} target="_blank" rel="noopener noreferrer">
                         Escuchar<span className="visually-hidden"> {submission.beatTitle} (se abre en otra pestaña)</span>

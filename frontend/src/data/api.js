@@ -77,6 +77,23 @@ export function toComment(comment, beatId) {
   }
 }
 
+// Entrega del back → entrega como la usan Desafíos y el detalle de un desafío.
+// El back guarda solo quién entregó y el link del audio. El título y el BPM no
+// se guardan en la entrega: los completa AppContext buscando el beat publicado
+// con ese mismo link (withBeatData).
+// votedByMe arranca en false: los votos siguen simulados en memoria.
+export function toSubmission(submission) {
+  return {
+    id: submission.id,
+    challengeId: submission.challenge?.id ?? null,
+    // producer viene de la relación @ManyToOne de Submission (solo lectura).
+    producerId: submission.producerId,
+    producerName: submission.producer?.displayName ?? '',
+    audioUrl: submission.audioUrl,
+    votedByMe: false,
+  }
+}
+
 // Desafío del back → desafío como lo usan Desafíos, Inicio y la barra superior.
 // El back no guarda un "estado": se calcula comparando el deadline con ahora.
 export function toChallenge(challenge) {

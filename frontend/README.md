@@ -1,6 +1,6 @@
 # MGW Prod: frontend (React + Vite)
 
-Frontend conectado al backend de Spring Boot (`http://localhost:8080`). Sesión, beats, comentarios, desafíos, ranking y el plan Premium salen de MySQL; toplines y votos siguen simulados. Explicación completa en `docs/CONEXION-FRONT-BACK.md`.
+Frontend conectado al backend de Spring Boot (`http://localhost:8080`). Sesión, beats, comentarios, desafíos, entregas a los desafíos, ranking y el plan Premium salen de MySQL; toplines y votos siguen simulados. Explicación completa en `docs/CONEXION-FRONT-BACK.md`.
 
 ## Cómo correrlo (back + base + front)
 

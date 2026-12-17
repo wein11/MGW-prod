@@ -1,9 +1,9 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { apiRequest, toBackRole, toBeat, toChallenge, toComment, toFrontRole } from '../data/api'
+import { apiRequest, toBackRole, toBeat, toChallenge, toComment, toFrontRole, toSubmission } from '../data/api'
 import * as mock from '../data/mockData'
 
-// Estado compartido: sesión y datos. Beats, comentarios, desafíos y ranking vienen
-// del back; toplines y entregas siguen simulados en memoria.
+// Estado compartido: sesión y datos. Beats, comentarios, desafíos, entregas y
+// ranking vienen del back; toplines y votos siguen simulados en memoria.
 const AppContext = createContext(null)
 
 // Clave con la que se guarda la sesión en localStorage.
@@ -36,13 +36,14 @@ export function AppProvider({ children }) {
   const [comments, setComments] = useState([])
   const [challenges, setChallenges] = useState([])
   const [ranking, setRanking] = useState([])
+  // Entregas a los desafíos, tal como las manda el back (sin título ni BPM).
+  const [submissions, setSubmissions] = useState([])
   // true mientras se espera la primera respuesta del back.
   const [loading, setLoading] = useState(true)
   // Mensaje para mostrar si el back no respondió ('' = sin error).
   const [loadError, setLoadError] = useState('')
   // Datos que siguen simulados (no se conectaron en esta entrega).
   const [toplines, setToplines] = useState(mock.toplines)
-  const [submissions, setSubmissions] = useState(mock.submissions)
 
   // Trae los comentarios de un beat y reemplaza solo los de ese beat.
   async function loadComments(beatId) {
@@ -81,11 +82,31 @@ export function AppProvider({ children }) {
     setRanking(entries)
   }
 
+  // Pide las entregas de UN desafío y reemplaza solo las de ese desafío (igual
+  // que loadComments con los beats). Se usa al cargar los desafíos y después
+  // de anotarse. Si ya habías votado una entrega, se conserva la marca: los
+  // votos siguen simulados y el back no sabe quién votó qué.
+  async function loadSubmissions(challengeId) {
+    const result = await apiRequest(`/api/challenges/${challengeId}/submissions`)
+    if (!result.ok) return
+    setSubmissions(current => {
+      const votedIds = current.filter(s => s.votedByMe).map(s => s.id)
+      const fresh = result.data
+        .map(toSubmission)
+        .map(s => ({ ...s, votedByMe: votedIds.includes(s.id) }))
+      return [...current.filter(s => s.challengeId !== challengeId), ...fresh]
+    })
+  }
+
   // Pide la lista de desafíos. Se usa al abrir la app y después de que una
-  // discográfica crea uno nuevo (CreateChallengeForm).
+  // discográfica crea uno nuevo (CreateChallengeForm). Después trae las
+  // entregas de cada uno, porque las tarjetas muestran cuántas tiene.
   async function reloadChallenges() {
     const result = await apiRequest('/api/challenges')
-    if (result.ok) setChallenges(result.data.map(toChallenge))
+    if (!result.ok) return
+    const list = result.data.map(toChallenge)
+    setChallenges(list)
+    await Promise.all(list.map(challenge => loadSubmissions(challenge.id)))
   }
 
   // Guarda la sesión en localStorage cuando cambia (nunca la contraseña); sin sesión, la borra.
@@ -183,6 +204,21 @@ export function AppProvider({ children }) {
     setExpiresAt(null)
   }
 
+  // La entrega del back no trae título ni BPM: se completan con el beat
+  // publicado que tiene el mismo link y el mismo productor. Se calcula en cada
+  // render (no se guarda en otro useState), así nunca queda desactualizado
+  // respecto de beats. Si no se encuentra el beat, se muestra el productor.
+  function withBeatData(submission) {
+    const beat = beats.find(
+      b => b.ownerId === submission.producerId && b.audioUrl === submission.audioUrl
+    )
+    return {
+      ...submission,
+      beatTitle: beat?.title ?? `Entrega de ${submission.producerName}`,
+      bpm: beat?.bpm ?? null,
+    }
+  }
+
   // Todo lo que se publica en el Context. Lo que no está acá (loadRanking)
   // queda privado: solo se usa adentro de este archivo.
   const value = {
@@ -193,7 +229,8 @@ export function AppProvider({ children }) {
     challenges, reloadChallenges, ranking,
     loading, loadError,
     toplines, setToplines,
-    submissions, setSubmissions,
+    // setSubmissions queda solo para marcar votos (simulados) en memoria.
+    submissions: submissions.map(withBeatData), setSubmissions, loadSubmissions,
   }
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

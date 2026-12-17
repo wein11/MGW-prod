@@ -4,25 +4,33 @@ import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
 import FormField from '../../components/ui/FormField'
 import { useApp } from '../../context/AppContext'
-import { fakeRequest } from '../../data/fakeRequest'
+import { apiRequest } from '../../data/api'
 import { focusFirstError, hasErrors } from '../../utils/form'
 import { formatDate } from '../../utils/format'
-import { nextId } from '../../utils/ids'
 import { isRequired, isValidBpm, isValidHttpsUrl } from '../../utils/validation'
 
 const BPM_ERROR = 'El BPM tiene que estar entre 40 y 220. Revisalo y volvé a intentar.'
 
 const EMPTY_NEW_BEAT = { title: '', bpm: '', audioUrl: '' }
 
+// Mensaje para cada código de error del back al anotarse.
+function joinErrorMessage(status) {
+  if (status === 409) return 'Ya estás anotado en este desafío: se compite con una entrega por persona.'
+  if (status === 403) return 'No se pudo anotar: el desafío ya cerró o tu cuenta no es de artista.'
+  if (status === 401) return 'Tu sesión venció. Volvé a entrar para anotarte.'
+  return 'No se pudo anotar. Revisá tu conexión y probá de nuevo.'
+}
+
 // Anotarse en un desafío abierto: con un beat del catálogo o cargando uno nuevo.
 function JoinChallengeForm({ challenge }) {
-  const { user, beats, submissions, setSubmissions } = useApp()
+  const { user, token, beats, reloadBeats, submissions, loadSubmissions } = useApp()
   const [mode, setMode] = useState('catalog')
   const [beatId, setBeatId] = useState('')
   const [newBeat, setNewBeat] = useState(EMPTY_NEW_BEAT)
   const [errors, setErrors] = useState({})
   const [sending, setSending] = useState(false)
   const [joined, setJoined] = useState('')
+  const [sendError, setSendError] = useState('')
 
   // Solo se compite mientras el desafío está abierto. Cerrado, esta sección
   // no existe (el back también rechaza entregas pasado el deadline).
@@ -54,7 +62,7 @@ function JoinChallengeForm({ challenge }) {
   }
 
   const myEntry = submissions.find(
-    submission => submission.challengeId === challenge.id && submission.producerName === user.name
+    submission => submission.challengeId === challenge.id && submission.producerId === user.id
   )
 
   if (myEntry) {
@@ -120,34 +128,50 @@ function JoinChallengeForm({ challenge }) {
       return
     }
     setSending(true)
-    await fakeRequest(600)
+    setSendError('')
 
-    const chosen = myBeats.find(beat => String(beat.id) === beatId)
-    const entry = usandoCatalogo
-      ? {
-          id: nextId(submissions),
-          challengeId: challenge.id,
-          beatTitle: chosen.title,
-          producerName: user.name,
-          bpm: chosen.bpm,
-          // El link viaja con la entrega: el jurado la escucha desde el
-          // desafío, sin tener que ir a buscar el beat al catálogo.
-          audioUrl: chosen.audioUrl,
-          votedByMe: false,
-        }
-      : {
-          id: nextId(submissions),
-          challengeId: challenge.id,
-          beatTitle: newBeat.title.trim(),
-          producerName: user.name,
-          bpm: Number(newBeat.bpm),
-          audioUrl: newBeat.audioUrl.trim(),
-          votedByMe: false,
-        }
+    let title
+    let audioUrl
+    if (usandoCatalogo) {
+      const chosen = myBeats.find(beat => String(beat.id) === beatId)
+      title = chosen.title
+      // El link viaja con la entrega: el jurado la escucha desde el desafío.
+      audioUrl = chosen.audioUrl
+    } else {
+      // Beat nuevo: primero se publica en el catálogo (así quedan guardados su
+      // título y BPM) y después se anota con su link.
+      title = newBeat.title.trim()
+      audioUrl = newBeat.audioUrl.trim()
+      const published = await apiRequest('/api/beats', {
+        method: 'POST',
+        token,
+        body: { title, genre: challenge.genre, bpm: Number(newBeat.bpm), audioUrl },
+      })
+      if (!published.ok) {
+        setSending(false)
+        setSendError(published.status === 403
+          ? 'No se pudo publicar el beat: llegaste al límite de producciones de tu plan.'
+          : joinErrorMessage(published.status))
+        return
+      }
+      await reloadBeats()
+    }
 
-    setSubmissions(current => [...current, entry])
+    const result = await apiRequest(`/api/challenges/${challenge.id}/submissions`, {
+      method: 'POST',
+      token,
+      body: { audioUrl },
+    })
+    if (!result.ok) {
+      setSending(false)
+      setSendError(joinErrorMessage(result.status))
+      return
+    }
+    // Se releen las entregas de MySQL: aparece la nueva y, como ya hay una
+    // tuya, el componente pasa a la rama "Ya estás anotado".
+    await loadSubmissions(challenge.id)
     setSending(false)
-    setJoined(entry.beatTitle)
+    setJoined(title)
     setBeatId('')
     setNewBeat(EMPTY_NEW_BEAT)
   }
@@ -161,6 +185,7 @@ function JoinChallengeForm({ challenge }) {
         </div>
 
         <form className="publish-form" onSubmit={handleSubmit} noValidate aria-label="Anotarse en el desafío">
+          {sendError && <Alert kind="error">{sendError}</Alert>}
           {beatOptions.length > 0 && (
             // Radios de verdad dentro de un fieldset: el lector de pantalla
             // anuncia el grupo y se recorre con las flechas.
@@ -206,6 +231,7 @@ function JoinChallengeForm({ challenge }) {
               {beatOptions.length === 0 && (
                 <p className="field-hint">Todavía no publicaste ningún beat, así que cargá los datos del que querés anotar.</p>
               )}
+              <p className="field-hint">El beat también se publica en tu catálogo, con el género del desafío ({challenge.genre}).</p>
               <FormField
                 id="newTitle"
                 label="Título del beat"
