@@ -131,8 +131,7 @@ frontend/
     ├── utils/
     │   ├── validation.js   ← validaciones puras (email, BPM, URL, tarjeta con Luhn, etc.)
     │   ├── form.js         ← focusFirstError y hasErrors
-    │   ├── format.js       ← formatDate, formatPrice, plural, todayIso
-    │   └── ids.js          ← nextId (id nuevo para lo que se crea en la demo)
+    │   └── format.js       ← formatDate, formatPrice, plural
     ├── components/
     │   ├── layout/         ← Layout, AuthLayout, Header, Footer, Logo, PageHeader, StatRow,
     │   │                     LiveBar, JuryBand, Waveform (+ su .css)

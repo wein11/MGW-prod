@@ -112,6 +112,52 @@ export function toComment(comment, beatId) {
   }
 }
 
+// Entrega del back → entrega como la usan Desafíos y el detalle de un desafío.
+// El back guarda solo quién entregó y el link del audio. El título y el BPM no
+// se guardan en la entrega: los completa AppContext buscando el beat publicado
+// con ese mismo link (withBeatData).
+// votedByMe arranca en false: los votos siguen simulados en memoria.
+export function toSubmission(submission) {
+  return {
+    id: submission.id,
+    challengeId: submission.challenge?.id ?? null,
+    // producer viene de la relación @ManyToOne de Submission (solo lectura).
+    producerId: submission.producerId,
+    producerName: submission.producer?.displayName ?? '',
+    audioUrl: submission.audioUrl,
+    votedByMe: false,
+  }
+}
+
+// Topline del back → topline como lo usan el detalle del beat y Colaboraciones.
+// El back guarda el estado (PENDING/ACCEPTED/REJECTED) en OTRA tabla,
+// collaborations, que apunta al topline con toplineId. Acá se juntan: se busca
+// la colaboración de este topline y se copian su estado y su id (el id hace
+// falta para aceptar, rechazar o quitar la propuesta).
+export function toTopline(topline, collaborations) {
+  const collaboration = collaborations.find(c => c.toplineId === topline.id)
+  return {
+    id: topline.id,
+    beatId: topline.beat?.id ?? null,
+    artistId: topline.artistId,
+    // artist viene de la relación @ManyToOne de Topline (solo lectura).
+    artistName: topline.artist?.displayName ?? '',
+    audioUrl: topline.audioUrl,
+    createdAt: toDateOnly(topline.createdAt),
+    status: collaboration?.status ?? null,
+    collaborationId: collaboration?.id ?? null,
+  }
+}
+
+// Mensaje para los errores más comunes del back al modificar algo con token.
+// action: qué se quería hacer, por ejemplo 'aceptar la propuesta'.
+export function actionErrorMessage(status, action) {
+  if (status === 401) return `Tu sesión venció. Volvé a entrar para ${action}.`
+  if (status === 403) return `No podés ${action}: no tenés permiso o ya se decidió.`
+  if (status === 404) return 'Ya no existe: puede que alguien lo haya borrado.'
+  return `No se pudo ${action}. Revisá tu conexión y probá de nuevo.`
+}
+
 // Desafío del back → desafío como lo usan Desafíos, Inicio y la barra superior.
 // El back no guarda un "estado": se calcula comparando el deadline con ahora.
 export function toChallenge(challenge) {

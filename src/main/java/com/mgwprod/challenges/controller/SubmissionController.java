@@ -27,8 +27,9 @@ public class SubmissionController {
     }
 
     // Orden: 401 -> 400 (campos) -> 403 (rol) -> 404 (challenge) -> 403 (deadline
-    // vencido). Se chequea el rol antes de buscar el challenge para no gastar una
-    // consulta a la base si total el usuario ni siquiera puede participar.
+    // vencido) -> 409 (ya mandó una entrega a este challenge). Se chequea el rol
+    // antes de buscar el challenge para no gastar una consulta a la base si total
+    // el usuario ni siquiera puede participar.
     @PostMapping
     public ResponseEntity<Submission> createSubmission(@PathVariable Long challengeId,
                                                          @RequestAttribute(name = "userId", required = false) Long userId,
@@ -48,6 +49,9 @@ public class SubmissionController {
         }
         if (submissionService.isPastDeadline(challenge)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(null);
+        }
+        if (submissionService.alreadySubmitted(challengeId, userId)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(null);
         }
         Submission created = submissionService.create(challengeId, userId, submission);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);

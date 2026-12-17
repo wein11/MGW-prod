@@ -52,6 +52,12 @@ public class SubmissionService {
         return Instant.now().isAfter(challenge.getDeadline());
     }
 
+    // El controller la usa para devolver 409: se compite con una entrega por persona.
+    @Transactional(readOnly = true)
+    public boolean alreadySubmitted(Long challengeId, Long producerId) {
+        return submissionRepository.existsByChallengeIdAndProducerId(challengeId, producerId);
+    }
+
     // Devuelve null si el challenge no existe.
     @Transactional
     public Submission create(Long challengeId, Long producerId, Submission submission) {

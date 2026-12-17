@@ -10,8 +10,11 @@
 // MENSAJES: useState `message` + <Alert kind="success">. Cada acción deja un
 //   texto ("Aceptaste el topline de Kira Beats.") que el lector de pantalla
 //   lee solo (role="status").
-// TODO VA AL CONTEXT (setToplines): por eso lo que aceptás acá aparece igual
-//   en la página Colaboraciones.
+// TODO VA AL BACK: subir = POST /api/toplines (el back crea la colaboración
+//   PENDING); aceptar/rechazar = PUT /api/collaborations/{id}?status=...;
+//   borrar = DELETE /api/toplines/{id}. Después de cada uno se llama a
+//   reloadToplines() y se relee de MySQL: por eso lo que aceptás acá aparece
+//   igual en la página Colaboraciones, y sobrevive al F5.
 // ============================================================================
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -21,20 +24,19 @@ import ConfirmDelete from '../../components/ui/ConfirmDelete'
 import FormField from '../../components/ui/FormField'
 import StatusBadge from '../../components/ui/StatusBadge'
 import { useApp } from '../../context/AppContext'
-import { fakeRequest } from '../../data/fakeRequest'
+import { actionErrorMessage, apiRequest } from '../../data/api'
 import { TOPLINE_STATUS } from '../../data/mockData'
-import { formatDate, plural, todayIso } from '../../utils/format'
+import { formatDate, plural } from '../../utils/format'
 import { focusFirstError, hasErrors } from '../../utils/form'
-import { nextId } from '../../utils/ids'
 import { isValidHttpsUrl } from '../../utils/validation'
 
 // Toplines de un beat. Quién puede hacer qué:
 // - el dueño del beat acepta o rechaza los pendientes;
 // - quien subió un topline lo puede borrar;
 // - cualquier ARTIST que no sea el dueño puede subir uno nuevo.
-// Los cambios van al AppContext, así se ven también en Colaboraciones.
+// Cada cambio va al back y después se releen los toplines (reloadToplines).
 function ToplinesSection({ beat, isOwner }) {
-  const { user, toplines, setToplines } = useApp()
+  const { user, token, toplines, reloadToplines } = useApp()
   const [audioUrl, setAudioUrl] = useState('')
   const [errors, setErrors] = useState({})
   const [sending, setSending] = useState(false)
@@ -42,20 +44,40 @@ function ToplinesSection({ beat, isOwner }) {
   // Mensaje de confirmación de la última acción. Se muestra con <Alert>, que
   // tiene role="status": el lector de pantalla lo lee solo.
   const [message, setMessage] = useState('')
+  // Error del back en la última acción ('' = sin error).
+  const [actionError, setActionError] = useState('')
 
   const beatToplines = toplines.filter(topline => topline.beatId === beat.id)
   const canUpload = user?.role === 'ARTIST' && !isOwner
 
-  function changeStatus(topline, status) {
-    setToplines(current =>
-      current.map(item => (item.id === topline.id ? { ...item, status } : item))
-    )
+  // Aceptar o rechazar = decidir la COLABORACIÓN del topline (otra tabla en el
+  // back), por eso se usa collaborationId y no el id del topline.
+  async function changeStatus(topline, status) {
+    setMessage('')
+    setActionError('')
+    const result = await apiRequest(`/api/collaborations/${topline.collaborationId}?status=${status}`, {
+      method: 'PUT',
+      token,
+    })
+    if (!result.ok) {
+      setActionError(actionErrorMessage(result.status, 'decidir esta propuesta'))
+      return
+    }
+    await reloadToplines()
     const action = status === TOPLINE_STATUS.ACCEPTED ? 'Aceptaste' : 'Rechazaste'
     setMessage(`${action} el topline de ${topline.artistName}.`)
   }
 
-  function removeTopline(toplineId) {
-    setToplines(current => current.filter(topline => topline.id !== toplineId))
+  // Borrar el topline: su colaboración se borra sola en MySQL (ON DELETE CASCADE).
+  async function removeTopline(toplineId) {
+    setMessage('')
+    setActionError('')
+    const result = await apiRequest(`/api/toplines/${toplineId}`, { method: 'DELETE', token })
+    if (!result.ok) {
+      setActionError(actionErrorMessage(result.status, 'borrar el topline'))
+      return
+    }
+    await reloadToplines()
     setMessage('Borraste tu topline.')
   }
 
@@ -73,16 +95,22 @@ function ToplinesSection({ beat, isOwner }) {
       return
     }
     setSending(true)
-    await fakeRequest(600)
-    const newTopline = {
-      id: nextId(toplines),
-      beatId: beat.id,
-      artistName: user.name,
-      audioUrl: audioUrl.trim(),
-      status: TOPLINE_STATUS.PENDING,
-      createdAt: todayIso(),
+    setActionError('')
+    // Se manda el beat como objeto { id } porque Topline.beat es una relación
+    // @ManyToOne. El artista no va en el body: el back lo saca del token.
+    const result = await apiRequest('/api/toplines', {
+      method: 'POST',
+      token,
+      body: { beat: { id: beat.id }, audioUrl: audioUrl.trim() },
+    })
+    if (!result.ok) {
+      setSending(false)
+      setActionError(result.status === 403
+        ? 'No se pudo subir: llegaste al límite de producciones de tu plan, o el beat es tuyo.'
+        : actionErrorMessage(result.status, 'subir el topline'))
+      return
     }
-    setToplines(current => [newTopline, ...current])
+    await reloadToplines()
     setSending(false)
     setUploaded(true)
     setAudioUrl('')
@@ -101,6 +129,7 @@ function ToplinesSection({ beat, isOwner }) {
         </p>
 
         {message && <Alert kind="success">{message}</Alert>}
+        {actionError && <Alert kind="error">{actionError}</Alert>}
 
         {beatToplines.length === 0 ? (
           <p>Todavía nadie subió un topline.</p>
@@ -132,7 +161,7 @@ function ToplinesSection({ beat, isOwner }) {
                       </Button>
                     </>
                   )}
-                  {user?.name === topline.artistName && (
+                  {user?.id === topline.artistId && (
                     <ConfirmDelete
                       label="tu topline"
                       buttonText="Borrar topline"

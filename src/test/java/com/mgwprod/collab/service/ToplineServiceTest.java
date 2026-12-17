@@ -193,4 +193,22 @@ class ToplineServiceTest {
 
         verify(toplineRepository).deleteById(1L);
     }
+
+    @Test
+    void isOwnBeatIsTrueOnlyForTheBeatsProducer() {
+        Beat beat = new Beat();
+        beat.setId(2L);
+        beat.setProducerId(7L);
+        when(beatRepository.findById(2L)).thenReturn(Optional.of(beat));
+
+        assertThat(toplineService.isOwnBeat(2L, 7L)).isTrue();
+        assertThat(toplineService.isOwnBeat(2L, 8L)).isFalse();
+    }
+
+    @Test
+    void isOwnBeatIsFalseWhenBeatDoesNotExist() {
+        when(beatRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThat(toplineService.isOwnBeat(99L, 7L)).isFalse();
+    }
 }

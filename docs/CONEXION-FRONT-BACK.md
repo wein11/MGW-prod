@@ -17,10 +17,16 @@ Documento para estudiar y defender la conexión del frontend (React) con el back
 | Comentar | Sí (con token) | `POST /api/beats/{id}/comments` |
 | Desafíos (lista) | Sí | `GET /api/challenges` |
 | Crear desafío (solo discográfica) | Sí (con token) | `POST /api/challenges` |
+| Ver entregas de un desafío | Sí | `GET /api/challenges/{id}/submissions` |
+| Anotarse en un desafío (solo artistas, una entrega por persona) | Sí (con token). Si el beat es nuevo, antes se publica con `POST /api/beats` | `POST /api/challenges/{id}/submissions` |
 | Recuperar contraseña | Sí (código simulado en la consola) | `POST /api/auth/forgot-password` + `POST /api/auth/reset-password?code=` |
 | Ranking | Sí, solo lectura | `GET /api/ranking` + `GET /api/users/{id}` |
 | Pasar a Premium (solo artistas) | Sí (con token). La tarjeta no se manda: el cobro lo simula el back | `POST /api/subscriptions/upgrade` + `GET /api/subscriptions/me` al iniciar sesión |
-| Toplines, votar, Contacto | **No**, siguen simulados | — |
+| Ver toplines de un beat y su estado | Sí | `GET /api/toplines` + `GET /api/collaborations` (el front los junta con `toTopline`) |
+| Subir topline (artista, no en un beat propio) | Sí (con token). El back crea la colaboración en PENDING | `POST /api/toplines` |
+| Editar el link / borrar mi topline | Sí (con token) | `PUT /api/toplines/{id}` · `DELETE /api/toplines/{id}` |
+| Aceptar / rechazar / quitar una propuesta (dueño del beat) | Sí (con token) | `PUT /api/collaborations/{id}?status=` · `DELETE /api/collaborations/{id}` |
+| Votar, Contacto | **No**, siguen simulados | — |
 
 Lo simulado se ve y funciona igual, pero no se guarda en la base: con F5 vuelve a como estaba.
 
@@ -101,6 +107,21 @@ cargados en `schema.sql` y el back rechaza `ADMIN` en el registro (403).
 - **¿Y los comentarios del listado?** El listado muestra cuántos comentarios tiene cada beat, así que
   al arrancar se piden los comentarios de cada beat. Con pocos beats está bien; con muchos convendría
   que el back devuelva el conteo.
+- **¿Cómo muestra el título de una entrega si el back no lo guarda?** La tabla `submissions` guarda
+  solo quién entregó (`producer_id`) y el link (`audio_url`). El back devuelve el nombre del productor
+  gracias a la relación `Submission.producer` (`@ManyToOne` de solo lectura, igual que `Beat.producer`).
+  El título y el BPM los completa el front buscando el beat publicado con el mismo link y el mismo
+  productor (`withBeatData` en AppContext). Por eso "cargar uno nuevo" primero publica el beat.
+  No hizo falta cambiar la base.
+- **¿Y si alguien se anota dos veces desde Postman?** El back responde **409**: antes de guardar,
+  `SubmissionService.alreadySubmitted` consulta `existsByChallengeIdAndProducerId`. El front también lo
+  evita (muestra "Ya estás anotado"), pero la regla de verdad está en el back.
+- **¿Por qué el front pide toplines y colaboraciones por separado?** En el back el estado de un
+  topline (pendiente, aceptado, rechazado) vive en otra tabla, `collaborations`, que apunta al topline
+  con `topline_id`. El front pide las dos listas y las junta en `toTopline` (api.js). Para aceptar o
+  rechazar se usa el id de la **colaboración**, no el del topline.
+- **¿Se puede subir un topline a un beat propio?** No: el back responde **403**
+  (`ToplineService.isOwnBeat`). El front además oculta el formulario al dueño.
 - **¿Por qué no hay "en votación"?** El back no guarda un estado del desafío: el front lo calcula con
   el `deadline` (abierto si todavía no venció, cerrado si ya pasó). La votación sigue simulada.
 - **¿Por qué en Network se ven los requests dos veces?** En desarrollo `<StrictMode>` (main.jsx)
@@ -127,8 +148,8 @@ cargados en `schema.sql` y el back rechaza `ADMIN` en el registro (403).
 6. **¿Qué devuelve el login?** La entidad `Session` en JSON: `token`, `expiresAt` y el `user` (sin la
    contraseña, que tiene `@JsonIgnore`).
 7. **¿Qué códigos HTTP manejan?** 200/201 éxito; 204 borrado sin cuerpo; 400 datos inválidos; 401
-   sin sesión o credenciales malas; 403 sin permiso (rol, límite o beat ajeno); 404 no existe; 409
-   email repetido en el registro.
+   sin sesión o credenciales malas; 403 sin permiso (rol, límite, beat ajeno o topline en beat propio); 404 no existe; 409
+   email repetido en el registro o entrega repetida en un desafío.
 8. **¿Por qué `useEffect` con `[]`?** Para pedir los datos una sola vez al montar la app; sin el
    array se ejecutaría en cada render y haría requests infinitos.
 9. **¿Qué cambió en la base?** La columna `description` en `beats` (`ALTER TABLE beats ADD COLUMN
