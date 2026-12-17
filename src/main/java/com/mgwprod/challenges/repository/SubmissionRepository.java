@@ -11,4 +11,6 @@ public interface SubmissionRepository extends JpaRepository<Submission, Long> {
     List<Submission> findByChallengeId(Long challengeId);
     // Todas las entregas de un productor (se usa para filtrar sus resultados).
     List<Submission> findByProducerId(Long producerId);
+    // true si ese productor ya mandó una entrega a ese challenge (una por persona).
+    boolean existsByChallengeIdAndProducerId(Long challengeId, Long producerId);
 }
